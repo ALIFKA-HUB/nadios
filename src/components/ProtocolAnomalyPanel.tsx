@@ -93,66 +93,68 @@ export function ProtocolAnomalyPanel({
         </div>
       )}
 
-      {/* Friendly Traffic Share Breakdown */}
-      <div className="px-4 py-2.5 border-b border-hairline shrink-0">
-        <div className="h-2.5 w-full rounded-full surface-subtle flex overflow-hidden">
-          {protocolTotals.length > 0 ? (
-            protocolTotals.map((item) => {
-              const info = friendlyProtocolInfo(item.protocol, lang);
-              return (
-                <div
-                  key={item.protocol}
-                  style={{
-                    width: `${Math.max(item.percent, 2)}%`,
-                    backgroundColor:
-                      PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
-                  }}
-                  title={`${info.friendlyLabel}: ${item.percent.toFixed(1)}% - ${info.explanation}`}
-                />
-              );
-            })
-          ) : (
-            <div className="w-full surface-elevated" />
-          )}
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px]">
-          {protocolTotals.length === 0 ? (
-            <span className="text-muted-safe">
-              {lang === "id"
-                ? "Menghitung komposisi jenis lalu lintas internet..."
-                : "Measuring active traffic composition..."}
-            </span>
-          ) : (
-            protocolTotals.slice(0, 4).map((item) => {
-              const info = friendlyProtocolInfo(item.protocol, lang);
-              return (
-                <div
-                  key={item.protocol}
-                  className="flex items-center gap-1.5 cursor-help"
-                  title={info.explanation}
-                >
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+      {/* Friendly Traffic Share Breakdown (Collapsed in embedded mode when active alerts demand focus) */}
+      {(!embedded || alerts.length === 0) && (
+        <div className="px-4 py-2.5 border-b border-hairline shrink-0">
+          <div className="h-2.5 w-full rounded-full surface-subtle flex overflow-hidden">
+            {protocolTotals.length > 0 ? (
+              protocolTotals.map((item) => {
+                const info = friendlyProtocolInfo(item.protocol, lang);
+                return (
+                  <div
+                    key={item.protocol}
                     style={{
+                      width: `${Math.max(item.percent, 2)}%`,
                       backgroundColor:
                         PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
                     }}
+                    title={`${info.friendlyLabel}: ${item.percent.toFixed(1)}% - ${info.explanation}`}
                   />
-                  <span className="text-body">
-                    {detailMode === "simple"
-                      ? info.friendlyLabel
-                      : info.shortLabel}
-                  </span>
-                  <span className="metric-mono text-ink font-semibold">
-                    {item.percent.toFixed(0)}%
-                  </span>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            ) : (
+              <div className="w-full surface-elevated" />
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px]">
+            {protocolTotals.length === 0 ? (
+              <span className="text-muted-safe">
+                {lang === "id"
+                  ? "Menghitung komposisi jenis lalu lintas internet..."
+                  : "Measuring active traffic composition..."}
+              </span>
+            ) : (
+              protocolTotals.slice(0, 4).map((item) => {
+                const info = friendlyProtocolInfo(item.protocol, lang);
+                return (
+                  <div
+                    key={item.protocol}
+                    className="flex items-center gap-1.5 cursor-help"
+                    title={info.explanation}
+                  >
+                    <span
+                      className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{
+                        backgroundColor:
+                          PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
+                      }}
+                    />
+                    <span className="text-body">
+                      {detailMode === "simple"
+                        ? info.friendlyLabel
+                        : info.shortLabel}
+                    </span>
+                    <span className="metric-mono text-ink font-semibold">
+                      {item.percent.toFixed(0)}%
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Body: Calm All-Clear + Hairline Instrument OR Plain-Language Alert Cards */}
       <div
@@ -186,12 +188,12 @@ export function ProtocolAnomalyPanel({
 
             {compactSeismograph && (
               <div className="flex-1 min-h-[200px]">
-                <HairlineSeismograph compact theme={theme} />
+                <HairlineSeismograph compact theme={theme} lang={lang} />
               </div>
             )}
           </div>
         ) : (
-          <div className="p-3.5 space-y-2.5">
+          <div className={embedded ? "p-2.5 space-y-2" : "p-3 space-y-2.5"}>
             {alerts.map((alert) => {
               const copy = friendlyAlertCopy(alert, lang);
               const procMeta = describeProcess(alert.processName, false, lang);
@@ -200,20 +202,26 @@ export function ProtocolAnomalyPanel({
               return (
                 <div
                   key={alert.id}
-                  className="p-3.5 rounded-xl badge-danger space-y-2.5"
+                  className={`${
+                    embedded ? "p-2.5 space-y-1.5" : "p-3 space-y-2"
+                  } rounded-xl badge-danger`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       <WarningOctagon
                         size={18}
                         weight="regular"
                         className="text-danger-safe shrink-0 mt-0.5"
                       />
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold text-ink leading-snug">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-semibold text-ink leading-snug break-words">
                           {copy.headline}
                         </div>
-                        <p className="mt-1 text-[12px] text-body leading-relaxed">
+                        <p
+                          className={`mt-0.5 text-[12px] text-body leading-snug break-words ${
+                            embedded ? "line-clamp-2" : ""
+                          }`}
+                        >
                           {copy.whyFlagged}
                         </p>
                       </div>
@@ -230,9 +238,11 @@ export function ProtocolAnomalyPanel({
                     </span>
                   </div>
 
-                  <p className="text-[12px] text-ink surface-panel rounded-xl px-3 py-2">
-                    {copy.recommendation}
-                  </p>
+                  {!embedded && (
+                    <p className="text-[12px] text-ink surface-panel rounded-xl px-3 py-2">
+                      {copy.recommendation}
+                    </p>
+                  )}
 
                   {detailMode === "technical" && (
                     <div className="text-[11px] metric-mono text-muted-safe">

@@ -1,15 +1,17 @@
 import { useMemo } from "react";
 import rawHairlineHtml from "../../assets/hairline-seismograph.html?raw";
-import type { UiTheme } from "../utils/friendlyLabels";
+import type { UiLanguage, UiTheme } from "../utils/friendlyLabels";
 
 interface HairlineSeismographProps {
   compact?: boolean;
   theme?: UiTheme;
+  lang?: UiLanguage;
 }
 
 export function HairlineSeismograph({
   compact = true,
   theme = "light",
+  lang = "id",
 }: HairlineSeismographProps) {
   const srcDoc = useMemo(() => {
     const isLight = theme === "light";
@@ -24,6 +26,9 @@ export function HairlineSeismograph({
     const edge = isLight ? "#475569" : "#8b9bb4";
     const mid = isLight ? "#94a3b8" : "#334155";
     const lo = isLight ? "#cbd5e1" : "#1e293b";
+    const nameLabel = lang === "id" ? "denyut nadi 12m" : "pulse trace 12m";
+    const restLabel = lang === "id" ? "siaga" : "standby";
+    const liveLabel = lang === "id" ? "sekarang" : "live";
 
     const cockpitOverride = `
 <style>
@@ -78,17 +83,50 @@ export function HairlineSeismograph({
     aspect-ratio: 5 / 4 !important;
     margin: 0 auto !important;
   }
-  ${compact ? ".controls, #means, #rules { display: none !important; }" : ""}
+  .controls, #means, #rules {
+    display: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation: none !important;
+    }
+  }
 </style>
 `;
+
+    const localeSync = `
+<script>
+  window.addEventListener("DOMContentLoaded", function () {
+    var nameEl = document.getElementById("name");
+    var readEl = document.getElementById("read");
+    if (nameEl) nameEl.textContent = ${JSON.stringify(nameLabel)};
+    function syncRead() {
+      if (!readEl) return;
+      if (readEl.textContent === "rest") readEl.textContent = ${JSON.stringify(restLabel)};
+      else if (readEl.textContent === "live") readEl.textContent = ${JSON.stringify(liveLabel)};
+    }
+    syncRead();
+    if (readEl && typeof MutationObserver !== "undefined") {
+      new MutationObserver(syncRead).observe(readEl, { childList: true, characterData: true, subtree: true });
+    }
+  });
+</script>
+`;
+
     return rawHairlineHtml
-      .replace('<html lang="en">', `<html lang="en" data-theme="${theme}">`)
-      .replace("</head>", `${cockpitOverride}</head>`);
-  }, [compact, theme]);
+      .replace('<html lang="en">', `<html lang="${lang}" data-theme="${theme}">`)
+      .replace("</head>", `${cockpitOverride}</head>`)
+      .replace("</body>", `${localeSync}</body>`);
+  }, [compact, lang, theme]);
 
   return (
     <iframe
-      title="Hairline Seismograph Flight Recorder Instrument"
+      title={
+        lang === "id"
+          ? "Instrumen Denyut Jaringan NadiOS"
+          : "NadiOS Network Pulse Instrument"
+      }
       srcDoc={srcDoc}
       sandbox="allow-scripts"
       className="w-full h-full border-0 bg-transparent block"
