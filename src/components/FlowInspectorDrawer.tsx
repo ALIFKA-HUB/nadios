@@ -1,6 +1,9 @@
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Crosshair,
+  FolderSimple,
   Lock,
   LockKeyOpen,
   Pulse,
@@ -10,15 +13,19 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import type {
+  CaptureMode,
   ConnectionFlow,
   ProcessSummary,
   QuarantineEntry,
 } from "../types/telemetry";
+import { formatBytesPerSec, formatTotalBytes } from "../utils/formatters";
 import {
-  formatBytesPerSec,
-  formatTotalBytes,
-  protocolDisplayLabel,
-} from "../utils/formatters";
+  describeProcess,
+  friendlyCountryName,
+  friendlyProtocolInfo,
+  type DetailMode,
+  type UiLanguage,
+} from "../utils/friendlyLabels";
 import { HairlineSeismograph } from "./HairlineSeismograph";
 
 export type InspectorTab = "inspector" | "quarantine" | "seismograph";
@@ -33,6 +40,9 @@ interface FlowInspectorDrawerProps {
   onQuarantine: (exePath: string, processName: string) => void;
   onRemoveQuarantine: (ruleId: string) => void;
   onClearAllQuarantines: () => void;
+  captureMode?: CaptureMode;
+  lang?: UiLanguage;
+  detailMode?: DetailMode;
 }
 
 export function FlowInspectorDrawer({
@@ -45,6 +55,9 @@ export function FlowInspectorDrawer({
   onQuarantine,
   onRemoveQuarantine,
   onClearAllQuarantines,
+  captureMode = "rawSocketActive",
+  lang = "id",
+  detailMode = "simple",
 }: FlowInspectorDrawerProps) {
   const [confirmKillPid, setConfirmKillPid] = useState<number | null>(null);
 
@@ -52,10 +65,21 @@ export function FlowInspectorDrawer({
     ? flows.filter((f) => f.pid === selectedProcess.pid)
     : [];
 
+  const matchedQuarantine = selectedProcess?.exePath
+    ? quarantines.find(
+        (q) =>
+          q.exePath.toLowerCase() === selectedProcess.exePath.toLowerCase()
+      ) ?? null
+    : null;
+
+  const procMeta = selectedProcess
+    ? describeProcess(selectedProcess.name, selectedProcess.isProtected, lang)
+    : null;
+
   return (
-    <aside className="h-full bg-[#0f1216] border-l border-white/[0.08] flex flex-col min-h-0">
-      {/* Tab Header */}
-      <div className="px-2 py-1.5 border-b border-white/[0.08] flex items-center gap-1 shrink-0">
+    <aside className="h-full surface-panel border-l border-white/[0.08] flex flex-col min-h-0">
+      {/* Friendly Tab Header */}
+      <div className="px-2.5 py-2 border-b border-white/[0.08] flex items-center gap-1 shrink-0">
         <button
           type="button"
           onClick={() => onTabChange("inspector")}
@@ -66,8 +90,9 @@ export function FlowInspectorDrawer({
           }`}
         >
           <Crosshair size={13} weight="regular" className="text-[#06b6d4]" />
-          <span>Inspector</span>
+          <span>{lang === "id" ? "Detail Aplikasi" : "App Details"}</span>
         </button>
+
         <button
           type="button"
           onClick={() => onTabChange("quarantine")}
@@ -80,10 +105,17 @@ export function FlowInspectorDrawer({
           <ShieldSlash
             size={13}
             weight="regular"
-            className={quarantines.length > 0 ? "text-[#f43f5e]" : "text-[#94a3b8]"}
+            className={
+              quarantines.length > 0 ? "text-[#f43f5e]" : "text-[#94a3b8]"
+            }
           />
-          <span className="metric-mono">Ledger ({quarantines.length})</span>
+          <span className="metric-mono">
+            {lang === "id"
+              ? `Daftar Blokir (${quarantines.length})`
+              : `Blocked (${quarantines.length})`}
+          </span>
         </button>
+
         <button
           type="button"
           onClick={() => onTabChange("seismograph")}
@@ -94,7 +126,7 @@ export function FlowInspectorDrawer({
           }`}
         >
           <Pulse size={13} weight="regular" className="text-[#06b6d4]" />
-          <span>Seismograph</span>
+          <span>{lang === "id" ? "Sensor Nadi" : "Pulse Sensor"}</span>
         </button>
       </div>
 
@@ -102,11 +134,15 @@ export function FlowInspectorDrawer({
       <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll">
         {activeTab === "seismograph" && (
           <div className="h-full min-h-[220px] flex flex-col">
-            <div className="px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between text-[11px]">
+            <div className="px-3.5 py-2 border-b border-white/[0.08] flex items-center justify-between text-[11px]">
               <span className="text-[#94a3b8]">
-                Interactive Hairline Instrument
+                {lang === "id"
+                  ? "Instrumen Denyut Jaringan Interaktif"
+                  : "Interactive Network Pulse Instrument"}
               </span>
-              <span className="metric-mono text-[#06b6d4]">HOVER / SCRUB</span>
+              <span className="metric-mono text-[#06b6d4]">
+                {lang === "id" ? "GERAKKAN KURSOR" : "HOVER / SCRUB"}
+              </span>
             </div>
             <div className="flex-1 min-h-0">
               <HairlineSeismograph compact={false} />
@@ -115,111 +151,164 @@ export function FlowInspectorDrawer({
         )}
 
         {activeTab === "quarantine" && (
-          <div className="p-3 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+          <div className="p-3.5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-[12px] font-medium text-[#f4f4f5]">
-                  Firewall Quarantine Ledger
+                <h3 className="text-[13px] font-semibold text-[#f4f4f5]">
+                  {lang === "id"
+                    ? "Aplikasi yang Diblokir Internetnya"
+                    : "Firewall Quarantined Apps"}
                 </h3>
-                <p className="text-[11px] text-[#64748b]">
-                  Managed NadiOS_Block_* Windows Defender rules.
+                <p className="text-[11px] text-[#94a3b8] leading-relaxed">
+                  {lang === "id"
+                    ? "Daftar aturan Windows Firewall buatan NadiOS. Klik Buka Blokir kapan saja untuk mengembalikan internet aplikasi."
+                    : "Windows Firewall rules created by NadiOS. Click Unblock anytime to restore internet access."}
                 </p>
               </div>
               {quarantines.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearAllQuarantines}
-                  className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                  className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
                 >
                   <Trash size={12} weight="regular" />
-                  <span>Restore All Rules</span>
+                  <span>
+                    {lang === "id" ? "Buka Semua" : "Restore All"}
+                  </span>
                 </button>
               )}
             </div>
 
             {quarantines.length === 0 ? (
-              <div className="p-4 border border-white/[0.08] bg-[#09090b] text-[11px] text-[#64748b]">
-                No applications are currently quarantined by NadiOS.
+              <div className="p-4 rounded-md border border-white/[0.08] bg-[#09090b] text-[12px] text-[#94a3b8]">
+                {lang === "id"
+                  ? "Belum ada aplikasi yang diblokir. Jika menemukan aplikasi mencurigakan, kamu bisa memutus internetnya dari panel Detail Aplikasi."
+                  : "No apps are currently blocked. Select any app in the table to block its internet access via Windows Firewall."}
               </div>
             ) : (
-              <div className="divide-y divide-white/[0.08] border border-white/[0.08] bg-[#09090b]">
-                {quarantines.map((entry) => (
-                  <div key={entry.ruleId} className="p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] font-medium text-[#f4f4f5] truncate">
-                        {entry.processName}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onRemoveQuarantine(entry.ruleId)}
-                        className="h-6 px-2 rounded-md bg-[#161b22] border border-white/[0.15] text-[11px] text-[#f4f4f5] hover:border-[#06b6d4]/50 inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
-                      >
-                        <LockKeyOpen size={12} weight="regular" />
-                        <span>Unblock</span>
-                      </button>
+              <div className="divide-y divide-white/[0.08] rounded-md border border-white/[0.08] bg-[#09090b]">
+                {quarantines.map((entry) => {
+                  const meta = describeProcess(entry.processName, false, lang);
+                  return (
+                    <div key={entry.ruleId} className="p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[12px] font-semibold text-[#f4f4f5] truncate">
+                            {meta.displayName}
+                          </div>
+                          <div className="text-[10px] metric-mono text-[#64748b] truncate">
+                            {entry.processName}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveQuarantine(entry.ruleId)}
+                          className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
+                        >
+                          <LockKeyOpen size={12} weight="regular" />
+                          <span>
+                            {lang === "id" ? "Buka Blokir" : "Unblock"}
+                          </span>
+                        </button>
+                      </div>
+                      <div className="text-[10px] metric-mono text-[#64748b] break-all">
+                        {entry.exePath}
+                      </div>
+                      {detailMode === "technical" && (
+                        <div className="text-[10px] metric-mono text-[#f43f5e]">
+                          {entry.outboundRuleName}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-[10px] metric-mono text-[#64748b] break-all">
-                      {entry.exePath}
-                    </div>
-                    <div className="text-[10px] metric-mono text-[#f43f5e]">
-                      {entry.outboundRuleName}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
         )}
 
         {activeTab === "inspector" && (
-          <div className="p-3 space-y-3">
-            {!selectedProcess ? (
-              <div className="p-4 border border-white/[0.08] bg-[#09090b] space-y-2">
-                <p className="text-[12px] text-[#f4f4f5] font-medium">
-                  Select a process or radar arc
+          <div className="p-3.5 space-y-3">
+            {!selectedProcess || !procMeta ? (
+              <div className="p-4 rounded-md border border-white/[0.08] bg-[#09090b] space-y-2.5">
+                <p className="text-[13px] text-[#f4f4f5] font-semibold">
+                  {lang === "id"
+                    ? "Klik salah satu aplikasi di kiri"
+                    : "Click any application on the left"}
                 </p>
-                <p className="text-[11px] text-[#94a3b8]">
-                  Inspect executable paths, TLS SNI hostnames, DNS resolutions, or apply guarded remediation.
+                <p className="text-[12px] text-[#94a3b8] leading-relaxed">
+                  {lang === "id"
+                    ? "Kamu akan melihat penjelasan fungsi aplikasi tersebut, daftar server negara yang dihubungi, serta tombol aman untuk memutus internetnya."
+                    : "See a plain-language explanation of what the app does, every server it contacts, and safe one-click controls."}
                 </p>
                 <button
                   type="button"
                   onClick={() => onTabChange("seismograph")}
                   className="h-7 px-3 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
                 >
-                  Open Hairline Seismograph
+                  {lang === "id"
+                    ? "Lihat Sensor Denyut Jaringan"
+                    : "Open Network Pulse Sensor"}
                 </button>
               </div>
             ) : (
               <>
-                <div className="border border-white/[0.08] bg-[#09090b] p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-[#f4f4f5] truncate">
-                      {selectedProcess.name}
-                    </span>
-                    <span className="metric-mono text-[11px] text-[#06b6d4] shrink-0">
-                      PID {selectedProcess.pid}
+                {/* App Identity & Plain Explanation Card */}
+                <div className="rounded-md border border-white/[0.08] bg-[#09090b] p-3 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-[14px] font-semibold text-[#f4f4f5] truncate">
+                        {procMeta.displayName}
+                      </h3>
+                      <div className="text-[11px] metric-mono text-[#64748b] truncate">
+                        {selectedProcess.name}
+                        {detailMode === "technical"
+                          ? ` | PID ${selectedProcess.pid}`
+                          : ""}
+                      </div>
+                    </div>
+                    <span className="rounded-full px-2 py-0.5 text-[10px] font-medium bg-[#161b22] border border-white/[0.12] text-[#06b6d4] shrink-0">
+                      {procMeta.roleLabel}
                     </span>
                   </div>
-                  <div className="text-[10px] metric-mono text-[#94a3b8] break-all">
-                    {selectedProcess.exePath || "Executable path unavailable"}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-white/[0.08] text-[11px]">
+
+                  <p className="text-[11px] text-[#94a3b8] leading-relaxed">
+                    {procMeta.plainExplanation}
+                  </p>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.08] text-[11px]">
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">CPU</span>
-                      <span className="metric-mono text-[#f4f4f5]">
+                      <span className="block text-[10px] text-[#64748b]">
+                        CPU
+                      </span>
+                      <span className="metric-mono text-[#f4f4f5] font-medium">
                         {selectedProcess.cpuPercent.toFixed(1)}%
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">RAM</span>
-                      <span className="metric-mono text-[#f4f4f5]">
+                      <span className="block text-[10px] text-[#64748b]">
+                        RAM
+                      </span>
+                      <span className="metric-mono text-[#f4f4f5] font-medium">
                         {formatTotalBytes(selectedProcess.memoryBytes)}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">QUOTA</span>
-                      <span className="metric-mono text-[#06b6d4]">
-                        {formatTotalBytes(selectedProcess.totalSessionBytes)}
+                      <span className="block text-[10px] text-[#64748b]">
+                        {selectedProcess.totalSessionBytes > 0 ||
+                        captureMode === "rawSocketActive"
+                          ? lang === "id"
+                            ? "Total Kuota"
+                            : "Quota"
+                          : lang === "id"
+                            ? "Jalur Aktif"
+                            : "Links"}
+                      </span>
+                      <span className="metric-mono text-[#06b6d4] font-medium">
+                        {selectedProcess.totalSessionBytes > 0 ||
+                        captureMode === "rawSocketActive"
+                          ? formatTotalBytes(selectedProcess.totalSessionBytes)
+                          : `${selectedProcess.activeSockets}`}
                       </span>
                     </div>
                   </div>
@@ -227,106 +316,225 @@ export function FlowInspectorDrawer({
 
                 {/* Guarded Remediation Controls */}
                 {selectedProcess.isProtected ? (
-                  <div className="p-2.5 border border-white/[0.12] bg-[#161b22] flex items-center gap-2 text-[11px] text-[#94a3b8]">
-                    <Lock size={14} weight="regular" className="text-[#f59e0b] shrink-0" />
-                    <span>
-                      Protected Windows system binary. Kill and firewall block are locked.
+                  <div className="p-3 rounded-md border border-white/[0.12] bg-[#161b22]/80 flex items-start gap-2.5 text-[11px] text-[#94a3b8]">
+                    <Lock
+                      size={15}
+                      weight="regular"
+                      className="text-[#06b6d4] shrink-0 mt-0.5"
+                    />
+                    <span className="leading-relaxed">
+                      {lang === "id"
+                        ? "Aman & Dikunci Otomatis: Ini adalah komponen resmi Windows. Tombol hentikan dan blokir sengaja dikunci agar sistem laptop tidak terganggu."
+                        : "Protected Automatically: This is a core Windows component. Stop and Firewall buttons are locked so you cannot accidentally crash Windows."}
                     </span>
                   </div>
+                ) : selectedProcess.isQuarantined || matchedQuarantine ? (
+                  <div className="p-3 rounded-md border border-[#f43f5e]/40 bg-[#f43f5e]/10 space-y-2">
+                    <div className="text-[11px] text-[#f4f4f5] font-medium">
+                      {lang === "id"
+                        ? "Internet aplikasi ini sedang diputus oleh Firewall NadiOS."
+                        : "This app's internet access is currently blocked by NadiOS."}
+                    </div>
+                    {matchedQuarantine && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onRemoveQuarantine(matchedQuarantine.ruleId)
+                        }
+                        className="h-7 px-3 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                      >
+                        <LockKeyOpen size={13} weight="regular" />
+                        <span>
+                          {lang === "id"
+                            ? "Izinkan Kembali Internetnya"
+                            : "Restore Internet Access"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="rounded-md border border-white/[0.08] bg-[#09090b] p-3 space-y-2">
                     {confirmKillPid === selectedProcess.pid ? (
-                      <div className="flex items-center gap-1.5 w-full">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onKillProcess(selectedProcess.pid, selectedProcess.name);
-                            setConfirmKillPid(null);
-                          }}
-                          className="h-7 px-2.5 rounded-md bg-[#f43f5e] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
-                        >
-                          <Check size={12} weight="regular" />
-                          <span>Confirm Kill PID {selectedProcess.pid}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmKillPid(null)}
-                          className="h-7 px-2.5 rounded-md bg-[#161b22] border border-white/[0.15] text-[11px] text-[#94a3b8] cursor-pointer whitespace-nowrap"
-                        >
-                          Cancel
-                        </button>
+                      <div className="space-y-2">
+                        <p className="text-[11px] text-[#f59e0b] leading-snug">
+                          {lang === "id"
+                            ? `Yakin ingin menghentikan paksa ${procMeta.displayName}? Pekerjaan yang belum disimpan di dalam aplikasi itu bisa hilang.`
+                            : `Force-stop ${procMeta.displayName}? Unsaved work inside that application may be lost.`}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onKillProcess(
+                                selectedProcess.pid,
+                                selectedProcess.name
+                              );
+                              setConfirmKillPid(null);
+                            }}
+                            className="h-7 px-2.5 rounded-md bg-[#f43f5e] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                          >
+                            <Check size={12} weight="regular" />
+                            <span>
+                              {lang === "id"
+                                ? "Ya, Hentikan"
+                                : "Yes, Stop App"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmKillPid(null)}
+                            className="h-7 px-2.5 rounded-md bg-[#161b22] border border-white/[0.15] text-[11px] text-[#f4f4f5] cursor-pointer whitespace-nowrap"
+                          >
+                            {lang === "id" ? "Batal" : "Cancel"}
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmKillPid(selectedProcess.pid)}
-                          className="h-7 px-2.5 rounded-md bg-[#161b22] border border-[#f43f5e]/45 text-[#f43f5e] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#f43f5e]/15 active:scale-[0.98] whitespace-nowrap"
-                        >
-                          <Skull size={13} weight="regular" />
-                          <span>Kill Process</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {selectedProcess.exePath && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onQuarantine(
+                                  selectedProcess.exePath,
+                                  selectedProcess.name
+                                )
+                              }
+                              className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                            >
+                              <ShieldSlash size={13} weight="regular" />
+                              <span>
+                                {lang === "id"
+                                  ? "Blokir Internet"
+                                  : "Block Internet"}
+                              </span>
+                            </button>
+                          )}
 
-                        {selectedProcess.exePath && !selectedProcess.isQuarantined && (
                           <button
                             type="button"
                             onClick={() =>
-                              onQuarantine(
-                                selectedProcess.exePath,
-                                selectedProcess.name
-                              )
+                              setConfirmKillPid(selectedProcess.pid)
                             }
-                            className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                            className="h-7 px-2.5 rounded-md bg-[#161b22] border border-[#f43f5e]/45 text-[#f43f5e] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#f43f5e]/15 active:scale-[0.98] whitespace-nowrap"
                           >
-                            <ShieldSlash size={13} weight="regular" />
-                            <span>Block via Firewall</span>
+                            <Skull size={13} weight="regular" />
+                            <span>
+                              {lang === "id"
+                                ? "Hentikan Aplikasi"
+                                : "Stop App"}
+                            </span>
                           </button>
-                        )}
+                        </div>
+                        <p className="text-[10px] text-[#64748b] leading-snug">
+                          {lang === "id"
+                            ? "Blokir Internet hanya memutus jaringan aplikasi ini dan bisa dibuka kembali kapan saja di tab Daftar Blokir."
+                            : "Block Internet restricts network access only and can be undone anytime in the Blocked tab."}
+                        </p>
                       </>
                     )}
                   </div>
                 )}
 
-                {/* Open Socket & SNI Breakdown */}
+                {/* Open Connections Breakdown */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="uppercase tracking-wider text-[#64748b]">
-                      Active Flows & SNI
+                    <span className="font-medium text-[#f4f4f5]">
+                      {lang === "id"
+                        ? "Server Tujuan yang Dihubungi"
+                        : "Connected Destination Servers"}
                     </span>
                     <span className="metric-mono text-[#94a3b8]">
-                      {procFlows.length} flows
+                      {lang === "id"
+                        ? `${procFlows.length} koneksi`
+                        : `${procFlows.length} links`}
                     </span>
                   </div>
+
                   {procFlows.length === 0 ? (
-                    <div className="p-2.5 border border-white/[0.08] bg-[#09090b] text-[11px] text-[#64748b]">
-                      No external socket flows recorded on this tick.
+                    <div className="p-3 rounded-md border border-white/[0.08] bg-[#09090b] text-[11px] text-[#94a3b8]">
+                      {lang === "id"
+                        ? "Aplikasi ini sedang tidak membuka sambungan internet keluar pada detik ini."
+                        : "This application has no active external connections on this second."}
                     </div>
                   ) : (
-                    <div className="divide-y divide-white/[0.08] border border-white/[0.08] bg-[#09090b]">
-                      {procFlows.map((flow) => (
-                        <div key={flow.flowId} className="p-2 space-y-0.5 text-[11px]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="metric-mono text-[#f4f4f5] truncate">
-                              {flow.domain ?? flow.remoteAddr}
-                            </span>
-                            <span className="metric-mono text-[#06b6d4] shrink-0">
-                              {protocolDisplayLabel(flow.protocol)}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] metric-mono text-[#94a3b8]">
-                            <span>
-                              {flow.remoteAddr}:{flow.remotePort} ({flow.countryCode})
-                            </span>
-                            <span>
-                              {formatBytesPerSec(
-                                flow.bytesUpPerSec + flow.bytesDownPerSec
+                    <div className="divide-y divide-white/[0.08] rounded-md border border-white/[0.08] bg-[#09090b]">
+                      {procFlows.map((flow) => {
+                        const proto = friendlyProtocolInfo(flow.protocol, lang);
+                        const country = friendlyCountryName(
+                          flow.countryCode,
+                          lang
+                        );
+                        const combined =
+                          flow.bytesUpPerSec + flow.bytesDownPerSec;
+                        return (
+                          <div
+                            key={flow.flowId}
+                            className="p-2.5 space-y-1 text-[11px]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="metric-mono text-[#f4f4f5] font-medium truncate">
+                                {flow.domain ?? flow.remoteAddr}
+                              </span>
+                              <span
+                                className="text-[10px] text-[#06b6d4] shrink-0"
+                                title={proto.explanation}
+                              >
+                                {detailMode === "simple"
+                                  ? proto.friendlyLabel
+                                  : proto.shortLabel}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[#94a3b8]">
+                              <span className="truncate">
+                                {country}
+                                {detailMode === "technical"
+                                  ? ` (${flow.remoteAddr}:${flow.remotePort})`
+                                  : ""}
+                              </span>
+
+                              {combined > 0 ? (
+                                <span className="inline-flex items-center gap-2 metric-mono text-[10px] text-[#f4f4f5] shrink-0">
+                                  <span className="inline-flex items-center gap-0.5 text-[#06b6d4]">
+                                    <ArrowDown size={10} weight="regular" />
+                                    {formatBytesPerSec(flow.bytesDownPerSec)}
+                                  </span>
+                                  <span className="inline-flex items-center gap-0.5 text-[#94a3b8]">
+                                    <ArrowUp size={10} weight="regular" />
+                                    {formatBytesPerSec(flow.bytesUpPerSec)}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="metric-mono text-[10px] text-[#64748b] shrink-0">
+                                  {lang === "id" ? "Terhubung" : "Connected"}
+                                </span>
                               )}
-                            </span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
+                </div>
+
+                {/* Executable File Path at Bottom */}
+                <div className="rounded-md border border-white/[0.06] bg-[#09090b] px-2.5 py-2 space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
+                    <FolderSimple size={12} weight="regular" />
+                    <span>
+                      {lang === "id"
+                        ? "Lokasi File Program"
+                        : "Program File Path"}
+                    </span>
+                  </div>
+                  <div className="text-[10px] metric-mono text-[#94a3b8] break-all">
+                    {selectedProcess.exePath ||
+                      (lang === "id"
+                        ? "Lokasi sistem tertutup (proses kernel)"
+                        : "Kernel or restricted system path")}
+                  </div>
                 </div>
               </>
             )}
