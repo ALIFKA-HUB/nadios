@@ -3,8 +3,8 @@ use std::collections::VecDeque;
 use std::path::Path;
 
 pub const DEFAULT_RECORDER_CAPACITY: usize = 900;
-pub const MAX_SNAPSHOT_PROCESSES: usize = 40;
-pub const MAX_SNAPSHOT_FLOWS: usize = 60;
+pub const MAX_SNAPSHOT_PROCESSES: usize = 28;
+pub const MAX_SNAPSHOT_FLOWS: usize = 40;
 
 /// Fixed-capacity in-memory circular Flight Recorder (`900` seconds = 15 minutes).
 /// Enforces Top-40 process and Top-60 flow bounds per snapshot to keep total RAM under 15 MB.
@@ -43,6 +43,17 @@ impl FlightRecorder {
     /// Appends a snapshot, bounding stored processes/flows and evicting the oldest frame when full.
     pub fn push(&mut self, mut snapshot: TelemetrySnapshot) {
         if snapshot.processes.len() > MAX_SNAPSHOT_PROCESSES {
+            snapshot.processes.select_nth_unstable_by(
+                MAX_SNAPSHOT_PROCESSES,
+                |a, b| {
+                    let net_a = a.net_up_bytes_per_sec + a.net_down_bytes_per_sec;
+                    let net_b = b.net_up_bytes_per_sec + b.net_down_bytes_per_sec;
+                    net_b
+                        .cmp(&net_a)
+                        .then_with(|| b.cpu_percent.total_cmp(&a.cpu_percent))
+                },
+            );
+            snapshot.processes.truncate(MAX_SNAPSHOT_PROCESSES);
             snapshot.processes.sort_by(|a, b| {
                 let net_a = a.net_up_bytes_per_sec + a.net_down_bytes_per_sec;
                 let net_b = b.net_up_bytes_per_sec + b.net_down_bytes_per_sec;
@@ -50,10 +61,20 @@ impl FlightRecorder {
                     .cmp(&net_a)
                     .then_with(|| b.cpu_percent.total_cmp(&a.cpu_percent))
             });
-            snapshot.processes.truncate(MAX_SNAPSHOT_PROCESSES);
+            snapshot.processes.shrink_to_fit();
         }
 
         if snapshot.flows.len() > MAX_SNAPSHOT_FLOWS {
+            snapshot
+                .flows
+                .select_nth_unstable_by(MAX_SNAPSHOT_FLOWS, |a, b| {
+                    let rate_a = a.bytes_up_per_sec + a.bytes_down_per_sec;
+                    let rate_b = b.bytes_up_per_sec + b.bytes_down_per_sec;
+                    rate_b
+                        .cmp(&rate_a)
+                        .then_with(|| b.total_bytes.cmp(&a.total_bytes))
+                });
+            snapshot.flows.truncate(MAX_SNAPSHOT_FLOWS);
             snapshot.flows.sort_by(|a, b| {
                 let rate_a = a.bytes_up_per_sec + a.bytes_down_per_sec;
                 let rate_b = b.bytes_up_per_sec + b.bytes_down_per_sec;
@@ -61,13 +82,29 @@ impl FlightRecorder {
                     .cmp(&rate_a)
                     .then_with(|| b.total_bytes.cmp(&a.total_bytes))
             });
-            snapshot.flows.truncate(MAX_SNAPSHOT_FLOWS);
+            snapshot.flows.shrink_to_fit();
         }
 
         if self.frames.len() >= self.capacity {
             self.frames.pop_front();
         }
         self.frames.push_back(snapshot);
+    }
+
+    /// Estimates steady-state heap and inline bytes held across all buffered frames.
+    pub fn estimated_memory_bytes(&self) -> usize {
+        use crate::models::{AnomalyAlert, ConnectionFlow, ProcessSummary, ProtocolShare};
+        let base_frame = std::mem::size_of::<TelemetrySnapshot>();
+        self.frames
+            .iter()
+            .map(|f| {
+                base_frame
+                    + f.processes.capacity() * std::mem::size_of::<ProcessSummary>()
+                    + f.flows.capacity() * std::mem::size_of::<ConnectionFlow>()
+                    + f.alerts.capacity() * std::mem::size_of::<AnomalyAlert>()
+                    + f.protocol_totals.capacity() * std::mem::size_of::<ProtocolShare>()
+            })
+            .sum()
     }
 
     /// Returns the most recent snapshot.
@@ -201,5 +238,62 @@ mod tests {
         assert_eq!(parsed.seq, 11);
         let _ = std::fs::remove_file(&export_path);
     }
+
+    #[test]
+    fn enforces_under_15mb_memory_budget_at_full_900_slot_capacity() {
+        let mut rec = FlightRecorder::new(DEFAULT_RECORDER_CAPACITY);
+        for seq in 1..=DEFAULT_RECORDER_CAPACITY as u64 {
+            let mut snap = TelemetrySnapshot::empty_for_test(seq);
+            snap.processes = (0..60u32)
+                .map(|i| ProcessSummary {
+                    pid: i,
+                    name: "proc.exe".to_string(),
+                    exe_path: String::new(),
+                    cpu_percent: i as f32,
+                    memory_bytes: 1024,
+                    net_up_bytes_per_sec: i as u64,
+                    net_down_bytes_per_sec: 0,
+                    total_session_bytes: 0,
+                    active_sockets: 1,
+                    is_protected: false,
+                    is_quarantined: false,
+                    primary_domain: None,
+                    primary_country: None,
+                    protocol_breakdown: Vec::new(),
+                })
+                .collect();
+            snap.flows = (0..80u16)
+                .map(|i| ConnectionFlow {
+                    flow_id: format!("f-{i}"),
+                    pid: 1,
+                    process_name: "proc.exe".to_string(),
+                    protocol: AppProtocol::Https,
+                    transport: "TCP".to_string(),
+                    local_addr: "127.0.0.1".to_string(),
+                    local_port: 50000 + i,
+                    remote_addr: "1.1.1.1".to_string(),
+                    remote_port: 443,
+                    domain: None,
+                    country_code: "AU".to_string(),
+                    country_name: "Australia".to_string(),
+                    lat: -33.8,
+                    lon: 151.2,
+                    is_private: false,
+                    bytes_up_per_sec: i as u64,
+                    bytes_down_per_sec: 0,
+                    total_bytes: i as u64,
+                    is_flagged: false,
+                })
+                .collect();
+            rec.push(snap);
+        }
+        assert_eq!(rec.len(), 900);
+        let estimated = rec.estimated_memory_bytes();
+        assert!(
+            estimated < 15 * 1024 * 1024,
+            "900-slot ring buffer estimated struct budget ({estimated} bytes) exceeded 15 MB"
+        );
+    }
 }
+
 

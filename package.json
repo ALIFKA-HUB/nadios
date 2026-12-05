@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest",
+    "verify": "vitest run && npm run build",
     "tauri": "tauri"
   },
   "dependencies": {

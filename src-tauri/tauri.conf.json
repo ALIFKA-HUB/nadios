@@ -28,6 +28,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "ALIFKA-HUB",
+    "category": "DeveloperTool",
+    "shortDescription": "Every pulse. Every packet. Low-overhead Windows telemetry and 15m flight recorder.",
+    "longDescription": "NadiOS combines Win32 process and socket telemetry, zero-driver Winsock2 SIO_RCVALL packet dissection, offline GeoIP radar, heuristic anomaly detection, a 900-slot circular flight recorder, and guarded Windows Firewall quarantine.",
+    "copyright": "Copyright (c) 2026 ALIFKA-HUB",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+
+const srcFiles = import.meta.glob<string>(
+  ["../**/*.ts", "../**/*.tsx"],
+  { query: "?raw", import: "default", eager: true }
+);
+
+const rootDocs = import.meta.glob<string>(
+  [
+    "../../index.html",
+    "../../PRD.md",
+    "../../DESIGN.md",
+    "../../ARCHITECTURE.md",
+    "../../COMMIT_PLAN.md",
+    "../../README.md",
+  ],
+  { query: "?raw", import: "default", eager: true }
+);
+
+const FORBIDDEN_DASHES = new RegExp(
+  `[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`,
+  "g"
+);
+const EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}]/u;
+
+describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
+  it("contains zero em-dash or en-dash characters across source code and docs", () => {
+    const allEntries = { ...srcFiles, ...rootDocs };
+    expect(Object.keys(allEntries).length).toBeGreaterThan(10);
+
+    for (const [filePath, content] of Object.entries(allEntries)) {
+      const matches = content.match(FORBIDDEN_DASHES);
+      expect(
+        matches,
+        `Found forbidden em-dash/en-dash in ${filePath}`
+      ).toBeNull();
+    }
+  });
+
+  it("uses zero pure black (#000000), zero lucide-react, and zero emojis in UI", () => {
+    for (const [filePath, content] of Object.entries({
+      ...srcFiles,
+      "../../index.html": rootDocs["../../index.html"] ?? "",
+    })) {
+      expect(
+        content.toLowerCase().includes("#000000"),
+        `Pure black #000000 forbidden in ${filePath}`
+      ).toBe(false);
+      expect(
+        content.includes("lucide-react"),
+        `Forbidden icon library lucide-react in ${filePath}`
+      ).toBe(false);
+      expect(
+        EMOJI_PATTERN.test(content),
+        `Emoji character forbidden in ${filePath}`
+      ).toBe(false);
+    }
+  });
+
+  it("enforces metric-mono tabular-nums and WCAG AA dark text on Signal Cyan CTAs", () => {
+    const numericComponents = [
+      "../components/TopTelemetryBar.tsx",
+      "../components/WorldRadarMap.tsx",
+      "../components/ProtocolAnomalyPanel.tsx",
+      "../components/ProcessArteriesTable.tsx",
+      "../components/FlowInspectorDrawer.tsx",
+      "../components/FlightRecorderDock.tsx",
+    ];
+
+    for (const key of numericComponents) {
+      const code = srcFiles[key];
+      expect(code, `Missing component ${key}`).toBeDefined();
+      expect(code, `${key} must use .metric-mono for tabular-nums`).toContain(
+        "metric-mono"
+      );
+      if (/bg-\[#06b6d4\](?!\/)/.test(code)) {
+        expect(
+          code,
+          `${key} must pair solid Signal Cyan CTA with dark #09090b text`
+        ).toContain("text-[#09090b]");
+      }
+    }
+  });
+});
