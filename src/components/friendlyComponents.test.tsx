@@ -695,5 +695,31 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
     const defaultSeismoHtml = renderToStaticMarkup(<HairlineSeismograph />);
     expect(defaultSeismoHtml).toContain("data-theme=&quot;dark&quot;");
     expect(defaultSeismoHtml).toContain("#0b0f17");
+    expect(defaultSeismoHtml).toContain("readEl.textContent !== liveText");
+
+    // English-mode HairlineSeismograph guards MutationObserver against self-triggering on "live"
+    const enSeismoHtml = renderToStaticMarkup(
+      <HairlineSeismograph compact={false} theme="dark" lang="en" />
+    );
+    expect(enSeismoHtml).toContain("pulse trace 12m");
+    expect(enSeismoHtml).toContain("readEl.textContent !== restText");
+    expect(enSeismoHtml).toContain("readEl.textContent !== liveText");
+
+    // Desktop 1024x680 flex wrappers allow HairlineSeismograph to shrink without overflow clipping
+    expect(defaultProtoHtml).toContain("min-h-[200px] lg:min-h-0");
+    const seismoDrawerHtml = renderToStaticMarkup(
+      <FlowInspectorDrawer
+        selectedProcess={snap.processes[0]}
+        flows={snap.flows}
+        quarantines={[]}
+        activeTab="seismograph"
+        onTabChange={noop}
+        onKillProcess={noop}
+        onQuarantine={noop}
+        onRemoveQuarantine={noop}
+        onClearAllQuarantines={noop}
+      />
+    );
+    expect(seismoDrawerHtml).toContain("min-h-[210px] lg:min-h-0");
   });
 });
