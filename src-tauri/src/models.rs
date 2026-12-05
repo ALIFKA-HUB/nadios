@@ -214,3 +214,36 @@ impl TelemetrySnapshot {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_known_ports_by_transport() {
+        assert_eq!(AppProtocol::from_port_and_transport(true, 443), AppProtocol::Https);
+        assert_eq!(AppProtocol::from_port_and_transport(false, 443), AppProtocol::Quic);
+        assert_eq!(AppProtocol::from_port_and_transport(false, 53), AppProtocol::Dns);
+        assert_eq!(AppProtocol::from_port_and_transport(true, 22), AppProtocol::Ssh);
+        assert_eq!(AppProtocol::from_port_and_transport(true, 9999), AppProtocol::RawTcp);
+        assert_eq!(AppProtocol::from_port_and_transport(false, 9999), AppProtocol::RawUdp);
+    }
+
+    #[test]
+    fn snapshot_serializes_cleanly_to_camel_case_json() {
+        let tier = PrivilegeTier::Standard;
+        let json = serde_json::to_string(&tier).expect("serialize tier");
+        assert_eq!(json, "\"standard\"");
+
+        let mut snap = TelemetrySnapshot::empty_for_test(42);
+        snap.privilege_tier = PrivilegeTier::Elevated;
+        snap.capture_mode = CaptureMode::RawSocketActive;
+        let encoded = serde_json::to_string(&snap).expect("serialize snapshot");
+        assert!(encoded.contains("\"privilegeTier\":\"elevated\""));
+        assert!(encoded.contains("\"captureMode\":\"rawSocketActive\""));
+        let decoded: TelemetrySnapshot =
+            serde_json::from_str(&encoded).expect("deserialize snapshot");
+        assert_eq!(decoded, snap);
+    }
+}
+
+
