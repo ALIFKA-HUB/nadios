@@ -430,4 +430,111 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
     expect(enErr.needsElevation).toBe(true);
     expect(enErr.text).toContain("Admin Mode");
   });
+
+  it("renders dual Light/Dark theme controls, friendly Simple App Cards without .exe noise, and Laptop Health Hero gauges", () => {
+    const snap = createMockSnapshot();
+
+    const lightBarHtml = renderToStaticMarkup(
+      <TopTelemetryBar
+        snapshot={snap}
+        mode="live"
+        onToggleMask={noop}
+        onToggleSimulation={noop}
+        onElevate={noop}
+        onOpenQuarantineTab={noop}
+        lang="id"
+        theme="light"
+        onToggleTheme={noop}
+      />
+    );
+    expect(lightBarHtml).toContain("Aktifkan mode gelap");
+
+    const darkBarHtml = renderToStaticMarkup(
+      <TopTelemetryBar
+        snapshot={snap}
+        mode="live"
+        onToggleMask={noop}
+        onToggleSimulation={noop}
+        onElevate={noop}
+        onOpenQuarantineTab={noop}
+        lang="en"
+        theme="dark"
+        onToggleTheme={noop}
+      />
+    );
+    expect(darkBarHtml).toContain("Switch to light mode");
+
+    // Simple mode renders approachable App Cards without raw .exe clutter or <table> headers
+    const simpleCardsHtml = renderToStaticMarkup(
+      <ProcessArteriesTable
+        processes={snap.processes}
+        selectedPid={4120}
+        onSelectPid={noop}
+        searchQuery=""
+        onSearchChange={noop}
+        captureMode="rawSocketActive"
+        lang="id"
+        detailMode="simple"
+      />
+    );
+    expect(simpleCardsHtml).toContain("app-card-row-selected");
+    expect(simpleCardsHtml).toContain("Browser Web");
+    expect(simpleCardsHtml).not.toContain("<table");
+    expect(simpleCardsHtml).not.toContain("chrome.exe");
+
+    // Technical mode renders structured <table> with PID and raw binary name
+    const proTableHtml = renderToStaticMarkup(
+      <ProcessArteriesTable
+        processes={snap.processes}
+        selectedPid={4120}
+        onSelectPid={noop}
+        searchQuery=""
+        onSearchChange={noop}
+        captureMode="rawSocketActive"
+        lang="id"
+        detailMode="technical"
+      />
+    );
+    expect(proTableHtml).toContain("<table");
+    expect(proTableHtml).toContain("chrome.exe");
+    expect(proTableHtml).toContain("4120");
+
+    // WelcomeQuickStartBanner renders visual CPU/RAM/Internet health gauges when snapshot is supplied
+    const heroHtml = renderToStaticMarkup(
+      <WelcomeQuickStartBanner
+        lang="id"
+        headline="Discord mengunduh 480 KB/s dari server Singapura"
+        hasAlerts={false}
+        isElevated={true}
+        snapshot={snap}
+      />
+    );
+    expect(heroHtml).toContain("Laptop Kamu Aman &amp; Terpantau");
+    expect(heroHtml).toContain("14.2%");
+    expect(heroHtml).toContain("8.5/16.0 GB");
+    expect(heroHtml).toContain("Ringan");
+    expect(heroHtml).toContain("Lega");
+
+    // WorldRadarMap adapts ocean surface cleanly between Daylight and Midnight themes
+    const lightMapHtml = renderToStaticMarkup(
+      <WorldRadarMap
+        flows={snap.flows}
+        selectedPid={4120}
+        onSelectPid={noop}
+        lang="id"
+        theme="light"
+      />
+    );
+    const darkMapHtml = renderToStaticMarkup(
+      <WorldRadarMap
+        flows={snap.flows}
+        selectedPid={4120}
+        onSelectPid={noop}
+        lang="id"
+        theme="dark"
+      />
+    );
+    expect(lightMapHtml).toContain("#eaf1f8");
+    expect(darkMapHtml).toContain("#0d131f");
+  });
 });

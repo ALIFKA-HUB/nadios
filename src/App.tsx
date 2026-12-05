@@ -2,6 +2,8 @@ import {
   ArrowCounterClockwise,
   ArrowsOutSimple,
   ClockCounterClockwise,
+  Crosshair,
+  GlobeHemisphereEast,
   Info,
   WarningOctagon,
   X,
@@ -25,10 +27,14 @@ import type { ProcessSummary } from "./types/telemetry";
 import { formatRewindOffset } from "./utils/formatters";
 import {
   buildTopHumanHeadline,
+  describeProcess,
   type DetailMode,
   type UiLanguage,
+  type UiTheme,
   type WorkspaceView,
 } from "./utils/friendlyLabels";
+
+type OverviewRightPane = "radarSummary" | "appInspector";
 
 function pickDefaultProcess(
   procs: ProcessSummary[],
@@ -53,29 +59,26 @@ function pickDefaultProcess(
   return topActive ?? procs[0];
 }
 
-function readStoredString<T extends string>(
-  key: string,
+function readInitialChoice<T extends string>(
+  paramName: string,
+  storageKey: string | null,
   allowed: readonly T[],
   fallback: T
 ): T {
   try {
-    const raw = window.localStorage.getItem(key);
-    if (raw && (allowed as readonly string[]).includes(raw)) {
-      return raw as T;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get(paramName);
+    if (fromUrl && (allowed as readonly string[]).includes(fromUrl)) {
+      return fromUrl as T;
+    }
+    if (storageKey) {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw && (allowed as readonly string[]).includes(raw)) {
+        return raw as T;
+      }
     }
   } catch {
-    // Ignore storage restriction errors in sandboxed contexts
-  }
-  return fallback;
-}
-
-function readStoredBool(key: string, fallback: boolean): boolean {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (raw === "true") return true;
-    if (raw === "false") return false;
-  } catch {
-    // Ignore storage restriction errors
+    // Ignore storage or URL restriction errors in sandboxed contexts
   }
   return fallback;
 }
@@ -90,20 +93,29 @@ function writeStored(key: string, value: string): void {
 
 export default function App() {
   const [lang, setLang] = useState<UiLanguage>(() =>
-    readStoredString("nadios.lang", ["id", "en"] as const, "id")
+    readInitialChoice("lang", "nadios.lang", ["id", "en"] as const, "id")
+  );
+  const [theme, setTheme] = useState<UiTheme>(() =>
+    readInitialChoice("theme", "nadios.theme", ["light", "dark"] as const, "light")
   );
   const [detailMode, setDetailMode] = useState<DetailMode>(() =>
-    readStoredString(
+    readInitialChoice(
+      "detail",
       "nadios.detailMode",
       ["simple", "technical"] as const,
       "simple"
     )
   );
-  const [workspaceView, setWorkspaceView] =
-    useState<WorkspaceView>("overview");
-  const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(() =>
-    readStoredBool("nadios.welcomeDismissed", false)
+  const [workspaceView, setWorkspaceView] = useState<WorkspaceView>(() =>
+    readInitialChoice(
+      "view",
+      null,
+      ["overview", "radar", "apps"] as const,
+      "overview"
+    )
   );
+  const [overviewRightPane, setOverviewRightPane] =
+    useState<OverviewRightPane>("radarSummary");
   const [guideOpen, setGuideOpen] = useState(false);
 
   const engine = useTelemetryEngine(lang);
@@ -152,6 +164,10 @@ export default function App() {
   }, [engine.snapshot.processes, selectedPid, flaggedPids]);
 
   const effectiveSelectedPid = selectedProcess?.pid ?? null;
+  const selectedAppName = selectedProcess
+    ? describeProcess(selectedProcess.name, selectedProcess.isProtected, lang)
+        .displayName
+    : null;
 
   const topHumanHeadline = useMemo(() => {
     return buildTopHumanHeadline(
@@ -178,15 +194,19 @@ export default function App() {
     userPickedPidRef.current = true;
     setSelectedPid(pid);
     setInspectorTab("inspector");
-    if (workspaceView === "radar") {
-      setWorkspaceView("overview");
+    if (workspaceView === "overview") {
+      setOverviewRightPane("appInspector");
+    } else if (workspaceView === "radar") {
+      setWorkspaceView("apps");
     }
   };
 
   const handleOpenQuarantineTab = () => {
     setInspectorTab("quarantine");
-    if (workspaceView === "radar") {
-      setWorkspaceView("overview");
+    if (workspaceView === "overview") {
+      setOverviewRightPane("appInspector");
+    } else if (workspaceView === "radar") {
+      setWorkspaceView("apps");
     }
   };
 
@@ -194,6 +214,14 @@ export default function App() {
     setLang((prev) => {
       const next: UiLanguage = prev === "id" ? "en" : "id";
       writeStored("nadios.lang", next);
+      return next;
+    });
+  };
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => {
+      const next: UiTheme = prev === "light" ? "dark" : "light";
+      writeStored("nadios.theme", next);
       return next;
     });
   };
@@ -206,14 +234,14 @@ export default function App() {
     });
   };
 
-  const handleDismissWelcome = () => {
-    setWelcomeDismissed(true);
-    writeStored("nadios.welcomeDismissed", "true");
-  };
-
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -291,10 +319,10 @@ export default function App() {
   }, [engine, guideOpen, searchQuery, workspaceView]);
 
   return (
-    <div className="min-h-[100dvh] md:h-[100dvh] md:overflow-hidden flex flex-col bg-[#09090b] text-[#f4f4f5]">
+    <div className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col surface-canvas">
       <a
         href="#main-cockpit"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded-md focus:bg-[#06b6d4] focus:text-[#09090b] focus:text-[12px] focus:font-medium"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3.5 focus:py-2 focus:rounded-xl focus:bg-[#06b6d4] focus:text-[#09090b] focus:text-[12px] focus:font-semibold"
       >
         {lang === "id" ? "Langsung ke isi utama" : "Skip to main content"}
       </a>
@@ -313,203 +341,348 @@ export default function App() {
         workspaceView={workspaceView}
         onChangeWorkspaceView={setWorkspaceView}
         onOpenGuide={() => setGuideOpen(true)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
-      {/* Rewind Mode Unmistakable Banner */}
-      {engine.mode === "rewind" && (
-        <div className="shrink-0 bg-[#f59e0b]/12 border-b border-[#f59e0b]/40 px-3.5 py-1 flex items-center justify-between gap-2 text-[12px]">
-          <div className="flex items-center gap-2 text-[#f4f4f5] min-w-0">
-            <ClockCounterClockwise
-              size={15}
-              weight="regular"
-              className="text-[#f59e0b] shrink-0"
-            />
-            <span className="truncate">
-              {lang === "id" ? (
-                <>
-                  Sedang memutar rekaman masa lalu (
-                  <strong className="metric-mono text-[#f59e0b]">
-                    {formatRewindOffset(rewindSecondsBack)}
-                  </strong>
-                  ). Peta dan daftar aplikasi menampilkan detik tersebut.
-                </>
-              ) : (
-                <>
-                  Viewing historical snapshot (
-                  <strong className="metric-mono text-[#f59e0b]">
-                    {formatRewindOffset(rewindSecondsBack)}
-                  </strong>
-                  ). Map and app table reflect that exact moment.
-                </>
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={engine.returnToLive}
-            className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
-          >
-            <ArrowCounterClockwise size={12} weight="regular" />
-            <span>
-              {lang === "id" ? "Kembali ke Live" : "Return to Live"}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* First-Time Quick-Start & Live Human Summary Banner */}
-      {!welcomeDismissed && engine.mode === "live" && (
-        <WelcomeQuickStartBanner
-          lang={lang}
-          headline={topHumanHeadline}
-          hasAlerts={engine.snapshot.alerts.length > 0}
-          isElevated={isElevated}
-          onDismiss={handleDismissWelcome}
-        />
-      )}
-
-      {/* Transient Action Feedback Toast Strip */}
-      {engine.statusMessage && (
-        <div
-          className={`shrink-0 border-b px-3.5 py-1 flex items-center justify-between gap-2 text-[12px] ${
-            engine.statusTone === "warning"
-              ? "bg-[#f59e0b]/12 border-[#f59e0b]/45"
-              : "bg-[#161b22] border-[#06b6d4]/40"
-          }`}
-        >
-          <div className="flex items-center gap-2 text-[#f4f4f5] min-w-0">
-            {engine.statusTone === "warning" ? (
-              <WarningOctagon
-                size={14}
+      {/* Spacious Padded Bento Workspace */}
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-3 px-3.5 py-3 lg:px-5 lg:py-3.5 max-w-[1640px] w-full mx-auto">
+        {/* Rewind Mode Unmistakable Banner */}
+        {engine.mode === "rewind" && (
+          <div className="shrink-0 rounded-2xl badge-warn px-4 py-2.5 flex items-center justify-between gap-2 text-[13px]">
+            <div className="flex items-center gap-2 text-ink min-w-0">
+              <ClockCounterClockwise
+                size={17}
                 weight="regular"
-                className="text-[#f59e0b] shrink-0"
+                className="text-warn-safe shrink-0"
               />
-            ) : (
-              <Info
-                size={14}
-                weight="regular"
-                className="text-[#06b6d4] shrink-0"
-              />
-            )}
-            <span className="truncate">{engine.statusMessage}</span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {engine.statusNeedsAdmin && !isElevated && (
-              <button
-                type="button"
-                onClick={() => void engine.elevatePrivileges()}
-                className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
-              >
-                <ArrowsOutSimple size={12} weight="regular" />
-                <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
-              </button>
-            )}
+              <span className="truncate">
+                {lang === "id" ? (
+                  <>
+                    Sedang memutar rekaman masa lalu (
+                    <strong className="metric-mono text-warn-safe">
+                      {formatRewindOffset(rewindSecondsBack)}
+                    </strong>
+                    ). Peta dan daftar aplikasi menampilkan detik tersebut.
+                  </>
+                ) : (
+                  <>
+                    Viewing historical snapshot (
+                    <strong className="metric-mono text-warn-safe">
+                      {formatRewindOffset(rewindSecondsBack)}
+                    </strong>
+                    ). Map and app list reflect that exact moment.
+                  </>
+                )}
+              </span>
+            </div>
             <button
               type="button"
-              onClick={engine.clearStatus}
-              aria-label={
-                lang === "id" ? "Tutup pemberitahuan" : "Dismiss status notice"
-              }
-              className="h-6 w-6 rounded-md text-[#94a3b8] hover:text-[#f4f4f5] inline-flex items-center justify-center cursor-pointer"
+              onClick={engine.returnToLive}
+              className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
             >
-              <X size={14} weight="regular" />
+              <ArrowCounterClockwise size={13} weight="regular" />
+              <span>
+                {lang === "id" ? "Kembali ke Live" : "Return to Live"}
+              </span>
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Adaptive Workspace Body */}
-      <main
-        id="main-cockpit"
-        className="md:flex-1 md:min-h-0 flex flex-col min-h-0"
-      >
-        {workspaceView !== "apps" && (
+        {/* Friendly Laptop Health & Live Story Hero Card (Shown on Overview) */}
+        {workspaceView === "overview" && engine.mode === "live" && (
+          <WelcomeQuickStartBanner
+            lang={lang}
+            headline={topHumanHeadline}
+            hasAlerts={engine.snapshot.alerts.length > 0}
+            isElevated={isElevated}
+            snapshot={engine.snapshot}
+          />
+        )}
+
+        {/* Transient Action Feedback Toast Card */}
+        {engine.statusMessage && (
           <div
-            className={`${
-              workspaceView === "radar"
-                ? "md:flex-1 md:min-h-0"
-                : "md:h-[42%] md:min-h-[196px] border-b border-white/[0.08]"
-            } grid grid-cols-1 md:grid-cols-12`}
+            className={`shrink-0 rounded-2xl px-4 py-2 flex items-center justify-between gap-2 text-[12.5px] ${
+              engine.statusTone === "warning" ? "badge-warn" : "badge-accent"
+            }`}
           >
-            <div className="md:col-span-7 min-h-[220px] md:min-h-0">
-              <WorldRadarMap
-                flows={engine.snapshot.flows}
-                selectedPid={effectiveSelectedPid}
-                onSelectPid={handleSelectPid}
-                captureMode={engine.snapshot.captureMode}
-                lang={lang}
-              />
+            <div className="flex items-center gap-2 text-ink min-w-0">
+              {engine.statusTone === "warning" ? (
+                <WarningOctagon
+                  size={16}
+                  weight="regular"
+                  className="text-warn-safe shrink-0"
+                />
+              ) : (
+                <Info
+                  size={16}
+                  weight="regular"
+                  className="text-accent-safe shrink-0"
+                />
+              )}
+              <span className="truncate font-medium">
+                {engine.statusMessage}
+              </span>
             </div>
-            <div className="md:col-span-5 min-h-[210px] md:min-h-0">
-              <ProtocolAnomalyPanel
-                protocolTotals={engine.snapshot.protocolTotals}
-                alerts={engine.snapshot.alerts}
-                onInspectPid={handleSelectPid}
-                onQuarantine={(exePath, name) =>
-                  void engine.quarantineExe(exePath, name)
+            <div className="flex items-center gap-2 shrink-0">
+              {engine.statusNeedsAdmin && !isElevated && (
+                <button
+                  type="button"
+                  onClick={() => void engine.elevatePrivileges()}
+                  className="h-7 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                >
+                  <ArrowsOutSimple size={12} weight="regular" />
+                  <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={engine.clearStatus}
+                aria-label={
+                  lang === "id"
+                    ? "Tutup pemberitahuan"
+                    : "Dismiss status notice"
                 }
-                isElevated={isElevated}
-                onElevate={() => void engine.elevatePrivileges()}
-                lang={lang}
-                detailMode={detailMode}
-              />
+                className="h-7 w-7 rounded-xl text-body hover:text-ink inline-flex items-center justify-center cursor-pointer"
+              >
+                <X size={14} weight="regular" />
+              </button>
             </div>
           </div>
         )}
 
-        {workspaceView !== "radar" && (
-          <div className="md:flex-1 md:min-h-0 grid grid-cols-1 md:grid-cols-12">
-            <div className="md:col-span-8 min-h-[240px] md:min-h-0">
-              <ProcessArteriesTable
-                processes={engine.snapshot.processes}
-                selectedPid={effectiveSelectedPid}
-                onSelectPid={handleSelectPid}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                searchInputRef={searchInputRef}
-                captureMode={engine.snapshot.captureMode}
-                flaggedPids={flaggedPids}
-                lang={lang}
-                detailMode={detailMode}
-              />
-            </div>
-            <div className="md:col-span-4 min-h-[240px] md:min-h-0">
-              <FlowInspectorDrawer
-                selectedProcess={selectedProcess}
-                flows={engine.snapshot.flows}
-                quarantines={engine.snapshot.quarantines}
-                activeTab={inspectorTab}
-                onTabChange={setInspectorTab}
-                onKillProcess={(pid, name) => void engine.killProcess(pid, name)}
-                onQuarantine={(exePath, name) =>
-                  void engine.quarantineExe(exePath, name)
-                }
-                onRemoveQuarantine={(ruleId) =>
-                  void engine.removeQuarantineRule(ruleId)
-                }
-                onClearAllQuarantines={() =>
-                  void engine.clearAllQuarantineRules()
-                }
-                isElevated={isElevated}
-                onElevate={() => void engine.elevatePrivileges()}
-                captureMode={engine.snapshot.captureMode}
-                lang={lang}
-                detailMode={detailMode}
-              />
-            </div>
-          </div>
-        )}
-      </main>
+        {/* Adaptive Main Bento Workspace */}
+        <main
+          id="main-cockpit"
+          className="lg:flex-1 lg:min-h-0 flex flex-col min-h-0"
+        >
+          {/* VIEW 1: RINGKASAN (Beginner Home: Friendly App Cards + Smart Map/Inspector Panel) */}
+          {workspaceView === "overview" && (
+            <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+              <div className="lg:col-span-7 min-h-[320px] lg:min-h-0">
+                <ProcessArteriesTable
+                  processes={engine.snapshot.processes}
+                  selectedPid={effectiveSelectedPid}
+                  onSelectPid={handleSelectPid}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  searchInputRef={searchInputRef}
+                  captureMode={engine.snapshot.captureMode}
+                  flaggedPids={flaggedPids}
+                  lang={lang}
+                  detailMode={detailMode}
+                />
+              </div>
 
-      <FlightRecorderDock
-        timeline={engine.timeline}
-        mode={engine.mode}
-        activeSeq={activeSeq}
-        onScrubToSeq={(seq) => void engine.scrubToSeq(seq)}
-        onReturnToLive={engine.returnToLive}
-        onExportIncident={(seq) => void engine.exportIncident(seq)}
-        lang={lang}
-      />
+              <div className="lg:col-span-5 min-h-[320px] lg:min-h-0 rounded-2xl surface-panel flex flex-col overflow-hidden">
+                {/* Smart Right-Pane Mode Switcher */}
+                <div className="px-3.5 py-2.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl surface-subtle w-full">
+                    <button
+                      type="button"
+                      onClick={() => setOverviewRightPane("radarSummary")}
+                      className={`h-8 px-2.5 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-all active:scale-[0.98] ${
+                        overviewRightPane === "radarSummary"
+                          ? "surface-panel text-ink font-semibold"
+                          : "text-body hover:text-ink font-medium"
+                      }`}
+                    >
+                      <GlobeHemisphereEast
+                        size={14}
+                        weight="regular"
+                        className="text-accent-safe shrink-0"
+                      />
+                      <span className="truncate">
+                        {lang === "id" ? "Peta & Keamanan" : "Map & Security"}
+                      </span>
+                      {engine.snapshot.alerts.length > 0 && (
+                        <span className="rounded-full px-1.5 py-0.2 badge-danger text-[10px] metric-mono font-semibold">
+                          {engine.snapshot.alerts.length}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setOverviewRightPane("appInspector")}
+                      className={`h-8 px-2.5 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-all active:scale-[0.98] ${
+                        overviewRightPane === "appInspector"
+                          ? "surface-panel text-ink font-semibold"
+                          : "text-body hover:text-ink font-medium"
+                      }`}
+                    >
+                      <Crosshair
+                        size={14}
+                        weight="regular"
+                        className="text-accent-safe shrink-0"
+                      />
+                      <span className="truncate">
+                        {selectedAppName
+                          ? `${lang === "id" ? "Detail:" : "App:"} ${selectedAppName}`
+                          : lang === "id"
+                            ? "Detail Aplikasi"
+                            : "App Details"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {overviewRightPane === "radarSummary" ? (
+                  <div className="flex-1 min-h-0 flex flex-col">
+                    <div className="flex-1 min-h-[180px]">
+                      <WorldRadarMap
+                        flows={engine.snapshot.flows}
+                        selectedPid={effectiveSelectedPid}
+                        onSelectPid={handleSelectPid}
+                        captureMode={engine.snapshot.captureMode}
+                        lang={lang}
+                        theme={theme}
+                        embedded
+                      />
+                    </div>
+                    <div className="border-t border-hairline max-h-[45%] overflow-y-auto cockpit-scroll">
+                      <ProtocolAnomalyPanel
+                        protocolTotals={engine.snapshot.protocolTotals}
+                        alerts={engine.snapshot.alerts}
+                        onInspectPid={handleSelectPid}
+                        onQuarantine={(exePath, name) =>
+                          void engine.quarantineExe(exePath, name)
+                        }
+                        isElevated={isElevated}
+                        onElevate={() => void engine.elevatePrivileges()}
+                        lang={lang}
+                        detailMode={detailMode}
+                        theme={theme}
+                        embedded
+                        compactSeismograph={false}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex-1 min-h-0">
+                    <FlowInspectorDrawer
+                      selectedProcess={selectedProcess}
+                      flows={engine.snapshot.flows}
+                      quarantines={engine.snapshot.quarantines}
+                      activeTab={inspectorTab}
+                      onTabChange={setInspectorTab}
+                      onKillProcess={(pid, name) =>
+                        void engine.killProcess(pid, name)
+                      }
+                      onQuarantine={(exePath, name) =>
+                        void engine.quarantineExe(exePath, name)
+                      }
+                      onRemoveQuarantine={(ruleId) =>
+                        void engine.removeQuarantineRule(ruleId)
+                      }
+                      onClearAllQuarantines={() =>
+                        void engine.clearAllQuarantineRules()
+                      }
+                      isElevated={isElevated}
+                      onElevate={() => void engine.elevatePrivileges()}
+                      captureMode={engine.snapshot.captureMode}
+                      lang={lang}
+                      detailMode={detailMode}
+                      theme={theme}
+                      embedded
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 2: PETA KONEKSI (Full World Radar + Full Security & Seismograph) */}
+          {workspaceView === "radar" && (
+            <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+              <div className="lg:col-span-7 min-h-[300px] lg:min-h-0">
+                <WorldRadarMap
+                  flows={engine.snapshot.flows}
+                  selectedPid={effectiveSelectedPid}
+                  onSelectPid={handleSelectPid}
+                  captureMode={engine.snapshot.captureMode}
+                  lang={lang}
+                  theme={theme}
+                />
+              </div>
+              <div className="lg:col-span-5 min-h-[300px] lg:min-h-0">
+                <ProtocolAnomalyPanel
+                  protocolTotals={engine.snapshot.protocolTotals}
+                  alerts={engine.snapshot.alerts}
+                  onInspectPid={handleSelectPid}
+                  onQuarantine={(exePath, name) =>
+                    void engine.quarantineExe(exePath, name)
+                  }
+                  isElevated={isElevated}
+                  onElevate={() => void engine.elevatePrivileges()}
+                  lang={lang}
+                  detailMode={detailMode}
+                  theme={theme}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 3: DAFTAR APLIKASI (Full Spacious App Cards + Dedicated App Story Drawer) */}
+          {workspaceView === "apps" && (
+            <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+              <div className="lg:col-span-7 min-h-[320px] lg:min-h-0">
+                <ProcessArteriesTable
+                  processes={engine.snapshot.processes}
+                  selectedPid={effectiveSelectedPid}
+                  onSelectPid={handleSelectPid}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  searchInputRef={searchInputRef}
+                  captureMode={engine.snapshot.captureMode}
+                  flaggedPids={flaggedPids}
+                  lang={lang}
+                  detailMode={detailMode}
+                />
+              </div>
+              <div className="lg:col-span-5 min-h-[320px] lg:min-h-0">
+                <FlowInspectorDrawer
+                  selectedProcess={selectedProcess}
+                  flows={engine.snapshot.flows}
+                  quarantines={engine.snapshot.quarantines}
+                  activeTab={inspectorTab}
+                  onTabChange={setInspectorTab}
+                  onKillProcess={(pid, name) =>
+                    void engine.killProcess(pid, name)
+                  }
+                  onQuarantine={(exePath, name) =>
+                    void engine.quarantineExe(exePath, name)
+                  }
+                  onRemoveQuarantine={(ruleId) =>
+                    void engine.removeQuarantineRule(ruleId)
+                  }
+                  onClearAllQuarantines={() =>
+                    void engine.clearAllQuarantineRules()
+                  }
+                  isElevated={isElevated}
+                  onElevate={() => void engine.elevatePrivileges()}
+                  captureMode={engine.snapshot.captureMode}
+                  lang={lang}
+                  detailMode={detailMode}
+                  theme={theme}
+                />
+              </div>
+            </div>
+          )}
+        </main>
+
+        <FlightRecorderDock
+          timeline={engine.timeline}
+          mode={engine.mode}
+          activeSeq={activeSeq}
+          onScrubToSeq={(seq) => void engine.scrubToSeq(seq)}
+          onReturnToLive={engine.returnToLive}
+          onExportIncident={(seq) => void engine.exportIncident(seq)}
+          lang={lang}
+          theme={theme}
+        />
+      </div>
 
       <OnboardingGuideModal
         open={guideOpen}

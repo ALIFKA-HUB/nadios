@@ -8,6 +8,7 @@ import type {
 import { formatBytesPerSec } from "./formatters";
 
 export type UiLanguage = "id" | "en";
+export type UiTheme = "light" | "dark";
 export type DetailMode = "simple" | "technical";
 export type WorkspaceView = "overview" | "radar" | "apps";
 
