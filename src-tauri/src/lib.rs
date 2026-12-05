@@ -1,3 +1,4 @@
+pub mod dissector;
 pub mod models;
 pub mod win32;
 
