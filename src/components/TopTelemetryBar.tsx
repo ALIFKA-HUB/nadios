@@ -55,7 +55,7 @@ export function TopTelemetryBar({
   workspaceView = "overview",
   onChangeWorkspaceView,
   onOpenGuide,
-  theme = "light",
+  theme = "dark",
   onToggleTheme,
 }: TopTelemetryBarProps) {
   const isElevated = snapshot.privilegeTier === "elevated";

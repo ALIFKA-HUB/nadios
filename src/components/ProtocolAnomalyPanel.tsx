@@ -31,15 +31,26 @@ interface ProtocolAnomalyPanelProps {
   compactSeismograph?: boolean;
 }
 
-const PROTOCOL_BAR_COLORS: Record<string, string> = {
+const PROTOCOL_BAR_COLORS_DARK: Record<string, string> = {
   https: "#06b6d4",
-  quic: "#0284c7",
-  dns: "#475569",
+  quic: "#22d3ee",
+  dns: "#94a3b8",
   http: "#f59e0b",
   ssh: "#0891b2",
-  ntp: "#94a3b8",
+  ntp: "#cbd5e1",
   rawTcp: "#f43f5e",
   rawUdp: "#fb7185",
+};
+
+const PROTOCOL_BAR_COLORS_LIGHT: Record<string, string> = {
+  https: "#0891b2",
+  quic: "#06b6d4",
+  dns: "#475569",
+  http: "#d97706",
+  ssh: "#0e7490",
+  ntp: "#334155",
+  rawTcp: "#e11d48",
+  rawUdp: "#be123c",
 };
 
 export function ProtocolAnomalyPanel({
@@ -51,10 +62,13 @@ export function ProtocolAnomalyPanel({
   onElevate,
   lang = "id",
   detailMode = "simple",
-  theme = "light",
+  theme = "dark",
   embedded = false,
   compactSeismograph = true,
 }: ProtocolAnomalyPanelProps) {
+  const barPalette =
+    theme === "light" ? PROTOCOL_BAR_COLORS_LIGHT : PROTOCOL_BAR_COLORS_DARK;
+  const fallbackBarColor = theme === "light" ? "#475569" : "#94a3b8";
   return (
     <section
       className={`h-full flex flex-col min-h-0 overflow-hidden ${
@@ -106,7 +120,7 @@ export function ProtocolAnomalyPanel({
                     style={{
                       width: `${Math.max(item.percent, 2)}%`,
                       backgroundColor:
-                        PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
+                        barPalette[item.protocol] ?? fallbackBarColor,
                     }}
                     title={`${info.friendlyLabel}: ${item.percent.toFixed(1)}% - ${info.explanation}`}
                   />
@@ -137,7 +151,7 @@ export function ProtocolAnomalyPanel({
                       className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                       style={{
                         backgroundColor:
-                          PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
+                          barPalette[item.protocol] ?? fallbackBarColor,
                       }}
                     />
                     <span className="text-body">

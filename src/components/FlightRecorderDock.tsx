@@ -39,7 +39,7 @@ export function FlightRecorderDock({
   onReturnToLive,
   onExportIncident,
   lang = "id",
-  theme = "light",
+  theme = "dark",
 }: FlightRecorderDockProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hoverBadgeRef = useRef<HTMLDivElement | null>(null);
@@ -317,15 +317,27 @@ export function FlightRecorderDock({
           {/* Plain Legend */}
           <div className="hidden xl:flex items-center gap-3 text-[11.5px] text-body ml-1">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 border-t-2 border-[#06b6d4] inline-block" />
+              <span
+                className={`w-2.5 border-t-2 inline-block ${
+                  isLight ? "border-[#0891b2]" : "border-[#06b6d4]"
+                }`}
+              />
               <span>Internet</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 border-t-2 border-[#475569] inline-block" />
+              <span
+                className={`w-2.5 border-t-2 inline-block ${
+                  isLight ? "border-[#475569]" : "border-[#94a3b8]"
+                }`}
+              />
               <span>CPU</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 border-t-2 border-[#f43f5e] inline-block" />
+              <span
+                className={`w-2.5 border-t-2 inline-block ${
+                  isLight ? "border-[#e11d48]" : "border-[#f43f5e]"
+                }`}
+              />
               <span>{lang === "id" ? "Titik Masalah" : "Alert Spike"}</span>
             </span>
           </div>

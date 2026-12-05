@@ -75,7 +75,7 @@ export function WorldRadarMap({
   onSelectPid,
   captureMode = "rawSocketActive",
   lang = "id",
-  theme = "light",
+  theme = "dark",
   embedded = false,
 }: WorldRadarMapProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
@@ -183,11 +183,19 @@ export function WorldRadarMap({
 
           <div className="flex items-center gap-3 text-[12px] text-body shrink-0">
             <span className="hidden sm:inline-flex items-center gap-1.5">
-              <span className="w-3 border-t-2 border-dashed border-[#06b6d4] inline-block" />
+              <span
+                className={`w-3 border-t-2 border-dashed inline-block ${
+                  isLight ? "border-[#0891b2]" : "border-[#06b6d4]"
+                }`}
+              />
               <span>{lang === "id" ? "Wajar" : "Normal"}</span>
             </span>
             <span className="hidden sm:inline-flex items-center gap-1.5">
-              <span className="w-3 border-t-2 border-dashed border-[#f43f5e] inline-block" />
+              <span
+                className={`w-3 border-t-2 border-dashed inline-block ${
+                  isLight ? "border-[#e11d48]" : "border-[#f43f5e]"
+                }`}
+              />
               <span>{lang === "id" ? "Perlu Dicek" : "Suspicious"}</span>
             </span>
             <span className="metric-mono badge-accent rounded-full px-2.5 py-0.5 text-[11px] font-semibold">

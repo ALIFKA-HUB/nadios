@@ -10,22 +10,22 @@ interface HairlineSeismographProps {
 
 export function HairlineSeismograph({
   compact = true,
-  theme = "light",
+  theme = "dark",
   lang = "id",
 }: HairlineSeismographProps) {
   const srcDoc = useMemo(() => {
     const isLight = theme === "light";
     const ground = isLight ? "#fcfdff" : "#121824";
     const plateBg = isLight ? "#eef3f8" : "#0b0f17";
-    const ink = isLight ? "#0f172a" : "#e4e4e7";
-    const muted = isLight ? "#475569" : "#8b9bb4";
+    const ink = isLight ? "#0f172a" : "#f4f4f5";
+    const muted = isLight ? "#475569" : "#94a3b8";
     const line = isLight
       ? "rgba(15, 23, 42, 0.10)"
       : "rgba(255, 255, 255, 0.08)";
     const hi = isLight ? "#0891b2" : "#06b6d4";
-    const edge = isLight ? "#475569" : "#8b9bb4";
-    const mid = isLight ? "#94a3b8" : "#334155";
-    const lo = isLight ? "#cbd5e1" : "#1e293b";
+    const edge = isLight ? "#475569" : "#94a3b8";
+    const mid = isLight ? "#94a3b8" : "#475569";
+    const lo = isLight ? "#cbd5e1" : "#273549";
     const nameLabel = lang === "id" ? "denyut nadi 12m" : "pulse trace 12m";
     const restLabel = lang === "id" ? "siaga" : "standby";
     const liveLabel = lang === "id" ? "sekarang" : "live";
