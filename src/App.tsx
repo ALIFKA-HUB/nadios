@@ -1,34 +1,185 @@
-import { Info, X } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  ClockCounterClockwise,
+  Info,
+  X,
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlightRecorderDock } from "./components/FlightRecorderDock";
 import {
   FlowInspectorDrawer,
   type InspectorTab,
 } from "./components/FlowInspectorDrawer";
+import {
+  OnboardingGuideModal,
+  WelcomeQuickStartBanner,
+} from "./components/OnboardingGuideModal";
 import { ProcessArteriesTable } from "./components/ProcessArteriesTable";
 import { ProtocolAnomalyPanel } from "./components/ProtocolAnomalyPanel";
 import { TopTelemetryBar } from "./components/TopTelemetryBar";
 import { WorldRadarMap } from "./components/WorldRadarMap";
 import { useTelemetryEngine } from "./hooks/useTelemetryEngine";
+import { formatRewindOffset } from "./utils/formatters";
+import {
+  buildTopHumanHeadline,
+  type DetailMode,
+  type UiLanguage,
+  type WorkspaceView,
+} from "./utils/friendlyLabels";
+
+function readStoredString<T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T
+): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw && (allowed as readonly string[]).includes(raw)) {
+      return raw as T;
+    }
+  } catch {
+    // Ignore storage restriction errors in sandboxed contexts
+  }
+  return fallback;
+}
+
+function readStoredBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+  } catch {
+    // Ignore storage restriction errors
+  }
+  return fallback;
+}
+
+function writeStored(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage restriction errors
+  }
+}
 
 export default function App() {
-  const engine = useTelemetryEngine();
-  const [selectedPid, setSelectedPid] = useState<number | null>(8842);
+  const [lang, setLang] = useState<UiLanguage>(() =>
+    readStoredString("nadios.lang", ["id", "en"] as const, "id")
+  );
+  const [detailMode, setDetailMode] = useState<DetailMode>(() =>
+    readStoredString(
+      "nadios.detailMode",
+      ["simple", "technical"] as const,
+      "simple"
+    )
+  );
+  const [workspaceView, setWorkspaceView] =
+    useState<WorkspaceView>("overview");
+  const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(() =>
+    readStoredBool("nadios.welcomeDismissed", false)
+  );
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const engine = useTelemetryEngine(lang);
+  const [selectedPid, setSelectedPid] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("inspector");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const flaggedPids = useMemo(() => {
+    return new Set(engine.snapshot.alerts.map((a) => a.pid));
+  }, [engine.snapshot.alerts]);
+
   const selectedProcess = useMemo(() => {
-    if (selectedPid === null) return null;
-    return (
-      engine.snapshot.processes.find((p) => p.pid === selectedPid) ?? null
+    const procs = engine.snapshot.processes;
+    if (procs.length === 0) return null;
+
+    if (selectedPid !== null) {
+      const explicit = procs.find((p) => p.pid === selectedPid);
+      if (explicit) return explicit;
+    }
+
+    // Smart auto-selection for first-time clarity on real Windows machines
+    const flagged = procs.find((p) => flaggedPids.has(p.pid));
+    if (flagged) return flagged;
+
+    const topActive = [...procs]
+      .filter((p) => p.name.toLowerCase() !== "nadios.exe")
+      .sort((a, b) => {
+        const netA = a.netUpBytesPerSec + a.netDownBytesPerSec;
+        const netB = b.netUpBytesPerSec + b.netDownBytesPerSec;
+        return (
+          netB - netA ||
+          b.activeSockets - a.activeSockets ||
+          b.cpuPercent - a.cpuPercent
+        );
+      })[0];
+
+    return topActive ?? procs[0];
+  }, [engine.snapshot.processes, selectedPid, flaggedPids]);
+
+  const effectiveSelectedPid = selectedProcess?.pid ?? null;
+
+  const topHumanHeadline = useMemo(() => {
+    return buildTopHumanHeadline(
+      engine.snapshot.flows,
+      engine.snapshot.alerts,
+      engine.snapshot.captureMode,
+      lang
     );
-  }, [engine.snapshot.processes, selectedPid]);
+  }, [
+    engine.snapshot.flows,
+    engine.snapshot.alerts,
+    engine.snapshot.captureMode,
+    lang,
+  ]);
+
+  const latestSeq =
+    engine.timeline.length > 0
+      ? engine.timeline[engine.timeline.length - 1].seq
+      : engine.snapshot.seq;
+  const activeSeq = engine.rewindSeq ?? engine.snapshot.seq;
+  const rewindSecondsBack = Math.max(0, latestSeq - activeSeq);
 
   const handleSelectPid = (pid: number) => {
     setSelectedPid(pid);
     setInspectorTab("inspector");
+    if (workspaceView === "radar") {
+      setWorkspaceView("overview");
+    }
   };
+
+  const handleOpenQuarantineTab = () => {
+    setInspectorTab("quarantine");
+    if (workspaceView === "radar") {
+      setWorkspaceView("overview");
+    }
+  };
+
+  const handleToggleLang = () => {
+    setLang((prev) => {
+      const next: UiLanguage = prev === "id" ? "en" : "id";
+      writeStored("nadios.lang", next);
+      return next;
+    });
+  };
+
+  const handleToggleDetailMode = () => {
+    setDetailMode((prev) => {
+      const next: DetailMode = prev === "simple" ? "technical" : "simple";
+      writeStored("nadios.detailMode", next);
+      return next;
+    });
+  };
+
+  const handleDismissWelcome = () => {
+    setWelcomeDismissed(true);
+    writeStored("nadios.welcomeDismissed", "true");
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,6 +190,10 @@ export default function App() {
         target?.tagName === "SELECT";
 
       if (e.key === "Escape") {
+        if (guideOpen) {
+          setGuideOpen(false);
+          return;
+        }
         if (inInput) {
           (target as HTMLElement).blur();
           return;
@@ -57,11 +212,19 @@ export default function App() {
         return;
       }
 
-      if (inInput) return;
+      if (inInput || guideOpen) return;
 
       if (e.key === "/") {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        if (workspaceView === "radar") {
+          setWorkspaceView("overview");
+          window.setTimeout(() => searchInputRef.current?.focus(), 30);
+        } else {
+          searchInputRef.current?.focus();
+        }
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setGuideOpen((prev) => !prev);
       } else if (e.key === " ") {
         e.preventDefault();
         if (engine.mode === "rewind") {
@@ -91,95 +254,213 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [engine, searchQuery]);
+  }, [engine, guideOpen, searchQuery, workspaceView]);
 
   return (
     <div className="min-h-[100dvh] md:h-[100dvh] md:overflow-hidden flex flex-col bg-[#09090b] text-[#f4f4f5]">
+      <a
+        href="#main-cockpit"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded-md focus:bg-[#06b6d4] focus:text-[#09090b] focus:text-[12px] focus:font-medium"
+      >
+        {lang === "id" ? "Langsung ke isi utama" : "Skip to main content"}
+      </a>
+
       <TopTelemetryBar
         snapshot={engine.snapshot}
         mode={engine.mode}
         onToggleMask={() => void engine.togglePrivacyMask()}
         onToggleSimulation={() => void engine.toggleSimulation()}
         onElevate={() => void engine.elevatePrivileges()}
-        onOpenQuarantineTab={() => setInspectorTab("quarantine")}
+        onOpenQuarantineTab={handleOpenQuarantineTab}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        detailMode={detailMode}
+        onToggleDetailMode={handleToggleDetailMode}
+        workspaceView={workspaceView}
+        onChangeWorkspaceView={setWorkspaceView}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
-      {engine.statusMessage && (
-        <div className="shrink-0 bg-[#161b22] border-b border-[#06b6d4]/40 px-3 py-1 flex items-center justify-between gap-2 text-[11px]">
+      {/* Rewind Mode Unmistakable Banner */}
+      {engine.mode === "rewind" && (
+        <div className="shrink-0 bg-[#f59e0b]/12 border-b border-[#f59e0b]/40 px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <div className="flex items-center gap-2 text-[#f4f4f5]">
-            <Info size={13} weight="regular" className="text-[#06b6d4] shrink-0" />
-            <span className="metric-mono">{engine.statusMessage}</span>
+            <ClockCounterClockwise
+              size={15}
+              weight="regular"
+              className="text-[#f59e0b] shrink-0"
+            />
+            <span>
+              {lang === "id" ? (
+                <>
+                  Sedang memutar rekaman masa lalu (
+                  <strong className="metric-mono text-[#f59e0b]">
+                    {formatRewindOffset(rewindSecondsBack)}
+                  </strong>
+                  ). Semua peta dan daftar aplikasi menampilkan detik tersebut.
+                </>
+              ) : (
+                <>
+                  Viewing historical snapshot (
+                  <strong className="metric-mono text-[#f59e0b]">
+                    {formatRewindOffset(rewindSecondsBack)}
+                  </strong>
+                  ). Map and app table reflect that exact moment.
+                </>
+              )}
+            </span>
           </div>
           <button
             type="button"
-            onClick={engine.clearStatus}
-            aria-label="Dismiss status notice"
-            className="text-[#94a3b8] hover:text-[#f4f4f5] cursor-pointer"
+            onClick={engine.returnToLive}
+            className="h-7 px-3 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
           >
-            <X size={13} weight="regular" />
+            <ArrowCounterClockwise size={12} weight="regular" />
+            <span>
+              {lang === "id"
+                ? "Kembali ke Live Sekarang"
+                : "Return to Live Now"}
+            </span>
           </button>
         </div>
       )}
 
-      {/* Upper Radar & Intelligence Split */}
-      <div className="md:h-[38%] md:min-h-[220px] grid grid-cols-1 md:grid-cols-12 border-b border-white/[0.08]">
-        <div className="md:col-span-7 min-h-[220px] md:min-h-0">
-          <WorldRadarMap
-            flows={engine.snapshot.flows}
-            selectedPid={selectedPid}
-            onSelectPid={handleSelectPid}
-          />
-        </div>
-        <div className="md:col-span-5 min-h-[220px] md:min-h-0">
-          <ProtocolAnomalyPanel
-            protocolTotals={engine.snapshot.protocolTotals}
-            alerts={engine.snapshot.alerts}
-            onInspectPid={handleSelectPid}
-            onQuarantine={(exePath, name) =>
-              void engine.quarantineExe(exePath, name)
-            }
-          />
-        </div>
-      </div>
+      {/* First-Time Quick-Start & Live Human Summary Banner */}
+      {!welcomeDismissed && engine.mode === "live" && (
+        <WelcomeQuickStartBanner
+          lang={lang}
+          headline={topHumanHeadline}
+          hasAlerts={engine.snapshot.alerts.length > 0}
+          simulationActive={engine.snapshot.simulationActive}
+          isElevated={engine.snapshot.privilegeTier === "elevated"}
+          onToggleSimulation={() => void engine.toggleSimulation()}
+          onOpenGuide={() => setGuideOpen(true)}
+          onElevate={() => void engine.elevatePrivileges()}
+          onDismiss={handleDismissWelcome}
+        />
+      )}
 
-      {/* Lower Process Table & Deep Inspector Split */}
-      <div className="md:flex-1 md:min-h-0 grid grid-cols-1 md:grid-cols-12">
-        <div className="md:col-span-8 min-h-[260px] md:min-h-0">
-          <ProcessArteriesTable
-            processes={engine.snapshot.processes}
-            selectedPid={selectedPid}
-            onSelectPid={handleSelectPid}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchInputRef={searchInputRef}
-          />
-        </div>
-        <div className="md:col-span-4 min-h-[260px] md:min-h-0">
-          <FlowInspectorDrawer
-            selectedProcess={selectedProcess}
-            flows={engine.snapshot.flows}
-            quarantines={engine.snapshot.quarantines}
-            activeTab={inspectorTab}
-            onTabChange={setInspectorTab}
-            onKillProcess={(pid, name) => void engine.killProcess(pid, name)}
-            onQuarantine={(exePath, name) =>
-              void engine.quarantineExe(exePath, name)
+      {/* Transient Action Feedback Toast Strip */}
+      {engine.statusMessage && (
+        <div className="shrink-0 bg-[#161b22] border-b border-[#06b6d4]/40 px-3.5 py-1.5 flex items-center justify-between gap-2 text-[12px]">
+          <div className="flex items-center gap-2 text-[#f4f4f5]">
+            <Info
+              size={14}
+              weight="regular"
+              className="text-[#06b6d4] shrink-0"
+            />
+            <span>{engine.statusMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={engine.clearStatus}
+            aria-label={
+              lang === "id" ? "Tutup pemberitahuan" : "Dismiss status notice"
             }
-            onRemoveQuarantine={(ruleId) =>
-              void engine.removeQuarantineRule(ruleId)
-            }
-            onClearAllQuarantines={() => void engine.clearAllQuarantineRules()}
-          />
+            className="text-[#94a3b8] hover:text-[#f4f4f5] cursor-pointer"
+          >
+            <X size={14} weight="regular" />
+          </button>
         </div>
-      </div>
+      )}
+
+      {/* Adaptive Workspace Body */}
+      <main
+        id="main-cockpit"
+        className="md:flex-1 md:min-h-0 flex flex-col min-h-0"
+      >
+        {workspaceView !== "apps" && (
+          <div
+            className={`${
+              workspaceView === "radar"
+                ? "md:flex-1 md:min-h-0"
+                : "md:h-[39%] md:min-h-[215px] border-b border-white/[0.08]"
+            } grid grid-cols-1 md:grid-cols-12`}
+          >
+            <div className="md:col-span-7 min-h-[230px] md:min-h-0">
+              <WorldRadarMap
+                flows={engine.snapshot.flows}
+                selectedPid={effectiveSelectedPid}
+                onSelectPid={handleSelectPid}
+                captureMode={engine.snapshot.captureMode}
+                lang={lang}
+              />
+            </div>
+            <div className="md:col-span-5 min-h-[220px] md:min-h-0">
+              <ProtocolAnomalyPanel
+                protocolTotals={engine.snapshot.protocolTotals}
+                alerts={engine.snapshot.alerts}
+                onInspectPid={handleSelectPid}
+                onQuarantine={(exePath, name) =>
+                  void engine.quarantineExe(exePath, name)
+                }
+                onToggleSimulation={() => void engine.toggleSimulation()}
+                simulationActive={engine.snapshot.simulationActive}
+                lang={lang}
+                detailMode={detailMode}
+              />
+            </div>
+          </div>
+        )}
+
+        {workspaceView !== "radar" && (
+          <div className="md:flex-1 md:min-h-0 grid grid-cols-1 md:grid-cols-12">
+            <div className="md:col-span-8 min-h-[260px] md:min-h-0">
+              <ProcessArteriesTable
+                processes={engine.snapshot.processes}
+                selectedPid={effectiveSelectedPid}
+                onSelectPid={handleSelectPid}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                searchInputRef={searchInputRef}
+                captureMode={engine.snapshot.captureMode}
+                flaggedPids={flaggedPids}
+                lang={lang}
+                detailMode={detailMode}
+              />
+            </div>
+            <div className="md:col-span-4 min-h-[260px] md:min-h-0">
+              <FlowInspectorDrawer
+                selectedProcess={selectedProcess}
+                flows={engine.snapshot.flows}
+                quarantines={engine.snapshot.quarantines}
+                activeTab={inspectorTab}
+                onTabChange={setInspectorTab}
+                onKillProcess={(pid, name) => void engine.killProcess(pid, name)}
+                onQuarantine={(exePath, name) =>
+                  void engine.quarantineExe(exePath, name)
+                }
+                onRemoveQuarantine={(ruleId) =>
+                  void engine.removeQuarantineRule(ruleId)
+                }
+                onClearAllQuarantines={() =>
+                  void engine.clearAllQuarantineRules()
+                }
+                captureMode={engine.snapshot.captureMode}
+                lang={lang}
+                detailMode={detailMode}
+              />
+            </div>
+          </div>
+        )}
+      </main>
 
       <FlightRecorderDock
         timeline={engine.timeline}
         mode={engine.mode}
-        activeSeq={engine.rewindSeq ?? engine.snapshot.seq}
+        activeSeq={activeSeq}
         onScrubToSeq={(seq) => void engine.scrubToSeq(seq)}
         onReturnToLive={engine.returnToLive}
         onExportIncident={(seq) => void engine.exportIncident(seq)}
+        lang={lang}
+      />
+
+      <OnboardingGuideModal
+        open={guideOpen}
+        lang={lang}
+        simulationActive={engine.snapshot.simulationActive}
+        onClose={() => setGuideOpen(false)}
+        onToggleSimulation={() => void engine.toggleSimulation()}
       />
     </div>
   );
