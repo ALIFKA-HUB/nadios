@@ -129,3 +129,48 @@ pub fn extract_dns_ipv4_answers(payload: &[u8]) -> Option<(String, Vec<Ipv4Addr>
 
     Some((qname, ips))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_dns_query_domain_and_rejects_self_pointer_loops() {
+        let query = [
+            0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x07, b'd', b'i', b's', b'c', b'o', b'r', b'd', 0x02, b'g', b'g', 0x00,
+            0x00, 0x01, 0x00, 0x01,
+        ];
+        assert_eq!(extract_dns_qname(&query).as_deref(), Some("discord.gg"));
+
+        let malicious_loop = [
+            0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0xC0, 0x0C,
+        ];
+        assert_eq!(extract_dns_qname(&malicious_loop), None);
+
+        // Two-node mutual pointer cycle: 0x0C -> 0x0E, 0x0E -> 0x0C
+        let two_node_cycle = [
+            0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0xC0, 0x0E, 0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01,
+        ];
+        assert_eq!(extract_dns_qname(&two_node_cycle), None);
+    }
+
+    #[test]
+    fn extracts_compressed_a_record_answers_safely() {
+        let response = [
+            0x12, 0x34, 0x81, 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+            0x03, b'a', b'p', b'i', 0x06, b'g', b'i', b't', b'h', b'u', b'b', 0x03, b'c', b'o', b'm', 0x00,
+            0x00, 0x01, 0x00, 0x01,
+            // Answer: pointer to offset 12 (0xC00C), type A, class IN, ttl, rdlen 4, IP 140.82.121.6
+            0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x04,
+            140, 82, 121, 6,
+        ];
+        let (qname, ips) = extract_dns_ipv4_answers(&response).expect("valid dns answer");
+        assert_eq!(qname, "api.github.com");
+        assert_eq!(ips, vec![Ipv4Addr::new(140, 82, 121, 6)]);
+        assert!(extract_dns_qname(&[]).is_none());
+    }
+}
+
