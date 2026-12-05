@@ -7,6 +7,7 @@ import type {
   TelemetrySnapshot,
 } from "../types/telemetry";
 import { maskIpForPrivacy } from "../utils/formatters";
+import type { UiLanguage } from "../utils/friendlyLabels";
 
 const SIM_PID = 99420;
 const SIM_EXE = "C:\\ProgramData\\NadiOS\\sim\\updater_telemetry.exe";
@@ -294,7 +295,7 @@ export interface TelemetryEngineState {
   clearStatus: () => void;
 }
 
-export function useTelemetryEngine(): TelemetryEngineState {
+export function useTelemetryEngine(lang: UiLanguage = "id"): TelemetryEngineState {
   const isTauri = hasTauriInternals();
   const previewSeqRef = useRef(36);
   const previewFramesRef = useRef<TelemetrySnapshot[]>([]);
@@ -444,7 +445,15 @@ export function useTelemetryEngine(): TelemetryEngineState {
     if (isTauri) {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke<boolean>("set_privacy_mask", { enabled: next });
-      setStatusMessage(next ? "Privacy Mask enabled" : "Privacy Mask disabled");
+      setStatusMessage(
+        next
+          ? lang === "id"
+            ? "Alamat IP disamarkan agar aman saat rekam layar atau screenshot"
+            : "IP addresses masked for safe screen sharing"
+          : lang === "id"
+            ? "Penyamaran alamat IP dimatikan"
+            : "Privacy IP mask disabled"
+      );
     } else {
       previewMaskRef.current = next;
       const updated = createPreviewSnapshot(
@@ -454,9 +463,17 @@ export function useTelemetryEngine(): TelemetryEngineState {
         previewQuarantinesRef.current
       );
       setLiveSnapshot(updated);
-      setStatusMessage(next ? "Privacy Mask enabled" : "Privacy Mask disabled");
+      setStatusMessage(
+        next
+          ? lang === "id"
+            ? "Alamat IP disamarkan agar aman saat rekam layar atau screenshot"
+            : "IP addresses masked for safe screen sharing"
+          : lang === "id"
+            ? "Penyamaran alamat IP dimatikan"
+            : "Privacy IP mask disabled"
+      );
     }
-  }, [isTauri, liveSnapshot, mode, rewindSnapshot]);
+  }, [isTauri, lang, liveSnapshot, mode, rewindSnapshot]);
 
   const toggleSimulation = useCallback(async () => {
     const next = !liveSnapshot.simulationActive;
@@ -464,7 +481,13 @@ export function useTelemetryEngine(): TelemetryEngineState {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke<boolean>("trigger_incident_simulation", { active: next });
       setStatusMessage(
-        next ? "Synthetic threat burst injected" : "Incident simulation stopped"
+        next
+          ? lang === "id"
+            ? "Simulasi latihan aktif (100% aman, bukan ancaman sungguhan)"
+            : "Safe demo simulation started (synthetic traffic)"
+          : lang === "id"
+            ? "Simulasi latihan dihentikan"
+            : "Demo simulation stopped"
       );
     } else {
       previewSimRef.current = next;
@@ -476,14 +499,24 @@ export function useTelemetryEngine(): TelemetryEngineState {
       );
       setLiveSnapshot(updated);
       setStatusMessage(
-        next ? "Synthetic threat burst injected" : "Incident simulation stopped"
+        next
+          ? lang === "id"
+            ? "Simulasi latihan aktif (100% aman, bukan ancaman sungguhan)"
+            : "Safe demo simulation started (synthetic traffic)"
+          : lang === "id"
+            ? "Simulasi latihan dihentikan"
+            : "Demo simulation stopped"
       );
     }
-  }, [isTauri, liveSnapshot.simulationActive]);
+  }, [isTauri, lang, liveSnapshot.simulationActive]);
 
   const elevatePrivileges = useCallback(async () => {
     if (!isTauri) {
-      setStatusMessage("Already running preview in Elevated simulation mode");
+      setStatusMessage(
+        lang === "id"
+          ? "Mode pratinjau sudah menjalankan simulasi fitur lengkap Administrator"
+          : "Preview mode already simulates full Administrator packet features"
+      );
       return;
     }
     try {
@@ -492,7 +525,7 @@ export function useTelemetryEngine(): TelemetryEngineState {
     } catch (err) {
       setStatusMessage(String(err));
     }
-  }, [isTauri]);
+  }, [isTauri, lang]);
 
   const killProcess = useCallback(
     async (pid: number, name: string) => {
@@ -503,12 +536,16 @@ export function useTelemetryEngine(): TelemetryEngineState {
         } else if (pid === SIM_PID) {
           previewSimRef.current = false;
         }
-        setStatusMessage(`Terminated ${name} (PID ${pid})`);
+        setStatusMessage(
+          lang === "id"
+            ? `Aplikasi ${name} (PID ${pid}) berhasil dihentikan`
+            : `Stopped ${name} (PID ${pid})`
+        );
       } catch (err) {
         setStatusMessage(String(err));
       }
     },
-    [isTauri]
+    [isTauri, lang]
   );
 
   const quarantineExe = useCallback(
@@ -520,7 +557,11 @@ export function useTelemetryEngine(): TelemetryEngineState {
             exePath,
             processName,
           });
-          setStatusMessage(`Quarantined ${entry.processName} (${entry.outboundRuleName})`);
+          setStatusMessage(
+            lang === "id"
+              ? `Internet ${entry.processName} berhasil diblokir lewat Firewall`
+              : `Blocked internet access for ${entry.processName}`
+          );
         } else {
           const entry: QuarantineEntry = {
             ruleId: `preview_${Date.now()}`,
@@ -540,13 +581,17 @@ export function useTelemetryEngine(): TelemetryEngineState {
               previewQuarantinesRef.current
             )
           );
-          setStatusMessage(`Quarantined ${entry.processName}`);
+          setStatusMessage(
+            lang === "id"
+              ? `Internet ${entry.processName} berhasil diblokir lewat Firewall`
+              : `Blocked internet access for ${entry.processName}`
+          );
         }
       } catch (err) {
         setStatusMessage(String(err));
       }
     },
-    [isTauri]
+    [isTauri, lang]
   );
 
   const removeQuarantineRule = useCallback(
@@ -568,12 +613,16 @@ export function useTelemetryEngine(): TelemetryEngineState {
             )
           );
         }
-        setStatusMessage(`Restored network access for rule ${ruleId}`);
+        setStatusMessage(
+          lang === "id"
+            ? "Akses internet aplikasi telah dibuka kembali"
+            : "Restored internet access for application"
+        );
       } catch (err) {
         setStatusMessage(String(err));
       }
     },
-    [isTauri]
+    [isTauri, lang]
   );
 
   const clearAllQuarantineRules = useCallback(async () => {
@@ -581,7 +630,11 @@ export function useTelemetryEngine(): TelemetryEngineState {
       if (isTauri) {
         const { invoke } = await import("@tauri-apps/api/core");
         const count = await invoke<number>("clear_all_quarantines");
-        setStatusMessage(`Cleared ${count} firewall quarantine rules`);
+        setStatusMessage(
+          lang === "id"
+            ? `Semua aturan blokir (${count}) telah dibuka kembali`
+            : `Restored all (${count}) firewall quarantine rules`
+        );
       } else {
         const count = previewQuarantinesRef.current.length;
         previewQuarantinesRef.current = [];
@@ -593,12 +646,16 @@ export function useTelemetryEngine(): TelemetryEngineState {
             []
           )
         );
-        setStatusMessage(`Cleared ${count} firewall quarantine rules`);
+        setStatusMessage(
+          lang === "id"
+            ? `Semua aturan blokir (${count}) telah dibuka kembali`
+            : `Restored all (${count}) firewall quarantine rules`
+        );
       }
     } catch (err) {
       setStatusMessage(String(err));
     }
-  }, [isTauri]);
+  }, [isTauri, lang]);
 
   const exportIncident = useCallback(
     async (seq: number) => {
@@ -609,7 +666,11 @@ export function useTelemetryEngine(): TelemetryEngineState {
             seq,
             targetPath: null,
           });
-          setStatusMessage(`Exported incident JSON to ${savedPath}`);
+          setStatusMessage(
+            lang === "id"
+              ? `Bukti rekaman berhasil disimpan di ${savedPath}`
+              : `Saved incident JSON report to ${savedPath}`
+          );
         } else {
           const active =
             mode === "rewind" && rewindSnapshot ? rewindSnapshot : liveSnapshot;
@@ -622,13 +683,17 @@ export function useTelemetryEngine(): TelemetryEngineState {
           link.download = `nadios-incident-seq-${active.seq}.json`;
           link.click();
           URL.revokeObjectURL(url);
-          setStatusMessage(`Downloaded nadios-incident-seq-${active.seq}.json`);
+          setStatusMessage(
+            lang === "id"
+              ? `Laporan nadios-incident-seq-${active.seq}.json berhasil diunduh`
+              : `Downloaded nadios-incident-seq-${active.seq}.json`
+          );
         }
       } catch (err) {
         setStatusMessage(String(err));
       }
     },
-    [isTauri, liveSnapshot, mode, rewindSnapshot]
+    [isTauri, lang, liveSnapshot, mode, rewindSnapshot]
   );
 
   const snapshot =

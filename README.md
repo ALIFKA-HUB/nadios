@@ -80,11 +80,15 @@ The cockpit UI follows `DESIGN.md` with Deep Obsidian surfaces (`#09090b` -> `#0
 
 When zero anomalies are active (or via the **Seismograph** tab in the Inspector Drawer), NadiOS embeds the interactive isometric single-line instrument [assets/hairline-seismograph.html](./assets/hairline-seismograph.html) built on `@lucasmarkes/hairline`. Moving the pointer slides the spring-mounted stylus carriage across the 12 recorded pulse slices.
 
-### Keyboard Shortcuts
-- `/`: Focus the process, domain, and country filter input
-- `Space`: Toggle between `LIVE 1HZ` and `REWIND` pause at the current frame
-- `ArrowLeft` / `ArrowRight`: Step 1 second backward or forward across the Flight Recorder ring buffer
-- `Escape`: Clear active filter, dismiss status notice, or return to `LIVE`
+### Keyboard Shortcuts & Friendly Controls
+- **Workspace Views (`Ringkasan | Peta | Aplikasi`):** View the full unified cockpit, or expand the World Connection Map or Application Monitor to full comfortable window height
+- **Detail Toggle (`Ringkas / Teknis`):** Default beginner-friendly view translates `.exe` names, protocols, and alerts into everyday human sentences; switching to `Teknis` (`Pro`) reveals `PID`, remote ports, raw protocol tags, and cumulative session quotas
+- **Language Switch (`ID / EN`):** Instant one-click switch between Bahasa Indonesia and English
+- `?`: Open or close the 30-second visual Quick Guide & plain-language glossary
+- `/`: Focus the application, website, and country search input
+- `Space`: Toggle between `LIVE` and `REWIND` pause at the current frame
+- `ArrowLeft` / `ArrowRight`: Step 1 second backward or forward across the 15-minute Time Machine ring buffer
+- `Escape`: Close guide modal, clear active search filter, dismiss status notice, or return to `LIVE`
 
 ---
 

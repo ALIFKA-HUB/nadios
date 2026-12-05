@@ -22,14 +22,14 @@
 
 ## 2. Design Engineering Configuration (`design-taste-frontend`)
 
-> **Design Read:** Instrumen telemetri kernel & radar keamanan jaringan kelas operator untuk *systems engineer* dan perekrut teknis, dengan bahasa visual *Tactical Dark Oscilloscope*, bertumpu pada pemisah garis `1px`, kepadatan informasi tinggi tanpa kekacauan kartu, dan tipografi angka anti-goyang.
+> **Design Read:** Redesign-preserve instrumen keamanan & pemantau jaringan desktop Windows untuk pengguna laptop harian sekaligus perekrut teknis, dengan bahasa visual *Human-First Tactical Obsidian*: menerjemahkan soket dan paket mentah menjadi kalimat cerita manusiawi, mendukung pengungkapan bertahap (*Progressive Disclosure*: mode `Ringkas` untuk pemula vs `Teknis` untuk engineer), serta dwibahasa instan (`ID / EN`).
 
 ### 2.1 The Three Dials
 | Dial | Nilai | Alasan Kalibrasi |
 | :--- | :--- | :--- |
-| **`DESIGN_VARIANCE`** | `5 / 10` | Struktur asimetris terukur (peta radar lebar `7fr` berdampingan dengan matriks protokol `5fr`), tetap menjaga keteraturan mata operator saat membaca ratusan aliran soket. |
-| **`MOTION_INTENSITY`** | `5 / 10` | Gerakan hanya muncul ketika membawa makna: sapuan busur paket aktif, transisi jarum *scrubber* pada pegas halus, serta kedipan peringatan anomali kritis. Menghormati `prefers-reduced-motion`. |
-| **`VISUAL_DENSITY`** | `9 / 10` | **Cockpit Mode.** Tanpa kartu gembung ber-padding besar. Ruang kerja dibagi oleh garis batas struktural `1px` dan angka monospasi padat yang bernafas rapi. |
+| **`DESIGN_VARIANCE`** | `6 / 10` | Struktur asimetris terarah (peta dunia `7fr` berdampingan dengan panel keamanan `5fr`, tabel aplikasi `8fr` berdampingan dengan laci penjelasan manusiawi `4fr`, ditambah pengalih ruang kerja fokus `Ringkasan / Peta / Aplikasi`). |
+| **`MOTION_INTENSITY`** | `5 / 10` | Gerakan bermakna: aliran busur koneksi aktif, indikator denyut status *Aman & Aktif*, pembacaan pratinjau *hover* tanpa *re-render* React pada garis waktu, serta pegas *Hairline*. Menghormati `prefers-reduced-motion`. |
+| **`VISUAL_DENSITY`** | `5 / 10` | **Human-Friendly Daily App + Pro Toggle.** Menggantikan kepadatan kotak kode `10px` yang mengintimidasi pengguna baru dengan nama aplikasi ramah manusia (*Google Chrome*, *Layanan Sistem Windows*), kalimat ringkasan aktivitas sehari-hari, bilah panduan cepat, serta sakelar `Ringkas / Teknis` bila detail `PID` dan `Port` dibutuhkan. |
 
 ### 2.2 Locked Color Tokens (CSS Variables)
 Seluruh aplikasi dikunci pada **satu tema gelap konsisten** (*Page Theme Lock*) dan **satu warna aksen utama** (*Color Consistency Lock*). Penggunaan warna hitam murni `#000000` dilarang karena mematikan kedalaman lapisan.

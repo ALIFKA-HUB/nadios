@@ -1,14 +1,29 @@
 import {
+  ArrowsOutSimple,
   Cpu,
   Eye,
   EyeSlash,
+  GlobeHemisphereEast,
   Lightning,
+  ListBullets,
   LockKey,
+  Question,
   ShieldCheck,
   ShieldWarning,
+  SlidersHorizontal,
+  SquaresFour,
 } from "@phosphor-icons/react";
 import type { TelemetrySnapshot } from "../types/telemetry";
-import { formatDurationCompact, formatGigabytes } from "../utils/formatters";
+import {
+  formatBytesPerSec,
+  formatDurationCompact,
+  formatGigabytes,
+} from "../utils/formatters";
+import type {
+  DetailMode,
+  UiLanguage,
+  WorkspaceView,
+} from "../utils/friendlyLabels";
 
 interface TopTelemetryBarProps {
   snapshot: TelemetrySnapshot;
@@ -17,6 +32,13 @@ interface TopTelemetryBarProps {
   onToggleSimulation: () => void;
   onElevate: () => void;
   onOpenQuarantineTab: () => void;
+  lang?: UiLanguage;
+  onToggleLang?: () => void;
+  detailMode?: DetailMode;
+  onToggleDetailMode?: () => void;
+  workspaceView?: WorkspaceView;
+  onChangeWorkspaceView?: (view: WorkspaceView) => void;
+  onOpenGuide?: () => void;
 }
 
 export function TopTelemetryBar({
@@ -26,20 +48,56 @@ export function TopTelemetryBar({
   onToggleSimulation,
   onElevate,
   onOpenQuarantineTab,
+  lang = "id",
+  onToggleLang,
+  detailMode = "simple",
+  onToggleDetailMode,
+  workspaceView = "overview",
+  onChangeWorkspaceView,
+  onOpenGuide,
 }: TopTelemetryBarProps) {
   const isElevated = snapshot.privilegeTier === "elevated";
   const ramUsed = formatGigabytes(snapshot.memoryUsedBytes);
   const ramTotal = formatGigabytes(snapshot.memoryTotalBytes);
   const quarantineCount = snapshot.quarantines.length;
+  const alertCount = snapshot.alerts.length;
+  const totalNet =
+    snapshot.totalNetUpBytesPerSec + snapshot.totalNetDownBytesPerSec;
+
+  const navItems: {
+    id: WorkspaceView;
+    labelId: string;
+    labelEn: string;
+    icon: typeof SquaresFour;
+  }[] = [
+    {
+      id: "overview",
+      labelId: "Ringkasan",
+      labelEn: "Overview",
+      icon: SquaresFour,
+    },
+    {
+      id: "radar",
+      labelId: "Peta",
+      labelEn: "World Map",
+      icon: GlobeHemisphereEast,
+    },
+    {
+      id: "apps",
+      labelId: "Aplikasi",
+      labelEn: "Apps",
+      icon: ListBullets,
+    },
+  ];
 
   return (
-    <header className="h-11 shrink-0 bg-[#0f1216] border-b border-white/[0.08] px-3 flex items-center justify-between gap-3 select-none">
-      {/* Brand + Privilege Tier */}
+    <header className="h-[52px] shrink-0 surface-panel border-b border-white/[0.08] px-3 flex items-center justify-between gap-2.5 select-none">
+      {/* Brand + Workspace View Switcher + Health Pill */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <svg
-            width="22"
-            height="22"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             fill="none"
             aria-label="NadiOS Monogram"
@@ -52,7 +110,7 @@ export function TopTelemetryBar({
               height="21"
               rx="4"
               fill="#09090b"
-              stroke="rgba(255,255,255,0.15)"
+              stroke="rgba(255,255,255,0.16)"
               strokeWidth="1.2"
             />
             <path
@@ -70,91 +128,229 @@ export function TopTelemetryBar({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="text-[13px] font-semibold tracking-tight text-[#f4f4f5] whitespace-nowrap">
-            NadiOS
-          </span>
+          <div className="leading-tight">
+            <span className="block text-[13px] font-semibold tracking-tight text-[#f4f4f5] whitespace-nowrap">
+              NadiOS
+            </span>
+          </div>
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
-            isElevated
-              ? "bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
-              : "bg-[#f59e0b]/14 text-[#f59e0b] border border-[#f59e0b]/40"
-          }`}
-        >
-          {isElevated ? (
-            <ShieldCheck size={13} weight="regular" />
-          ) : (
-            <ShieldWarning size={13} weight="regular" />
-          )}
-          <span className="metric-mono uppercase">
-            {isElevated ? "ELEVATED" : "STANDARD"}
+        {/* Workspace Switcher */}
+        {onChangeWorkspaceView && (
+          <nav
+            aria-label={
+              lang === "id" ? "Mode tampilan utama" : "Primary workspace view"
+            }
+            className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-md bg-[#09090b] border border-white/[0.08]"
+          >
+            {navItems.map((item) => {
+              const IconComp = item.icon;
+              const active = workspaceView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onChangeWorkspaceView(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`h-7 px-2.5 rounded-[5px] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors active:scale-[0.98] ${
+                    active
+                      ? "bg-[#161b22] text-[#f4f4f5] border border-white/[0.14]"
+                      : "text-[#94a3b8] hover:text-[#f4f4f5] border border-transparent"
+                  }`}
+                >
+                  <IconComp
+                    size={13}
+                    weight="regular"
+                    className={active ? "text-[#06b6d4]" : "text-[#64748b]"}
+                  />
+                  <span>{lang === "id" ? item.labelId : item.labelEn}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Instant Human Health Pill */}
+        {mode === "rewind" ? (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/45"
+            title={
+              lang === "id"
+                ? "Sedang melihat rekaman masa lalu (klik Kembali ke Live di bawah untuk kondisi sekarang)"
+                : "Viewing past recorded state (click Return to Live below for real-time)"
+            }
+          >
+            <span className="metric-mono">
+              {lang === "id" ? "Rekaman Lalu" : "Rewind View"}
+            </span>
           </span>
-        </span>
+        ) : alertCount > 0 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45">
+            <ShieldWarning size={13} weight="regular" />
+            <span className="metric-mono">
+              {lang === "id"
+                ? `${alertCount} Perlu Dicek`
+                : `${alertCount} Needs Review`}
+            </span>
+          </span>
+        ) : (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
+            title={
+              lang === "id"
+                ? "Pemantauan langsung berjalan setiap 1 detik tanpa aktivitas mencurigakan"
+                : "Real-time monitoring active every second with zero suspicious alerts"
+            }
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[#06b6d4] live-pulse-dot"
+              aria-hidden="true"
+            />
+            <span>{lang === "id" ? "Aman & Aktif" : "Safe & Live"}</span>
+          </span>
+        )}
 
         {!isElevated && (
           <button
             type="button"
             onClick={onElevate}
-            className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium whitespace-nowrap cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] transition-colors"
+            title={
+              lang === "id"
+                ? "Mode Standar aktif. Klik untuk membuka ulang sebagai Administrator agar kecepatan KB/s tiap aplikasi dan nama situs terbaca penuh."
+                : "Standard Mode active. Relaunch as Administrator to unlock per-app KB/s speed meters and full domain names."
+            }
+            className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] transition-colors"
           >
-            Elevate to Admin
+            <ArrowsOutSimple size={12} weight="regular" />
+            <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
           </button>
         )}
 
-        <span className="hidden xl:inline-flex items-center text-[11px] metric-mono text-[#64748b] whitespace-nowrap">
-          {snapshot.captureMode === "rawSocketActive"
-            ? "SIO_RCVALL ACTIVE"
-            : "SOCKET TABLE"}
-        </span>
+        {isElevated && detailMode === "technical" && (
+          <span
+            className="hidden 2xl:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] metric-mono bg-[#161b22] text-[#94a3b8] border border-white/[0.10] whitespace-nowrap"
+            title="Elevated Winsock2 raw packet capture active"
+          >
+            <ShieldCheck size={12} weight="regular" className="text-[#06b6d4]" />
+            <span>ADMIN PACKET</span>
+          </span>
+        )}
       </div>
 
-      {/* Live / Rewind OS Gauges */}
-      <div className="hidden md:flex items-center gap-4 text-[11px] text-[#94a3b8]">
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
+      {/* Friendly System Gauges */}
+      <div className="hidden lg:flex items-center gap-3 text-[11px] text-[#94a3b8] shrink-0">
+        <div
+          className="flex items-center gap-1.5 whitespace-nowrap"
+          title={
+            lang === "id"
+              ? "Total pemakaian prosesor (CPU) laptop saat ini"
+              : "Total PC processor (CPU) load right now"
+          }
+        >
           <span className="text-[#64748b]">CPU</span>
-          <span className="metric-mono text-[#f4f4f5] w-[46px] text-right">
+          <span className="metric-mono text-[#f4f4f5] font-medium w-[44px] text-right">
             {snapshot.systemCpuPercent.toFixed(1)}%
           </span>
         </div>
+
         <span className="h-3 w-px bg-white/[0.08]" aria-hidden="true" />
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
+
+        <div
+          className="flex items-center gap-1.5 whitespace-nowrap"
+          title={
+            lang === "id"
+              ? "Memori RAM yang sedang terpakai dari total kapasitas laptop"
+              : "Used system RAM out of total installed memory"
+          }
+        >
           <span className="text-[#64748b]">RAM</span>
-          <span className="metric-mono text-[#f4f4f5]">
+          <span className="metric-mono text-[#f4f4f5] font-medium">
             {ramUsed}/{ramTotal} GB
           </span>
         </div>
-        <span className="h-3 w-px bg-white/[0.08]" aria-hidden="true" />
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <span className="text-[#64748b]">IDLE</span>
-          <span
-            className={`metric-mono ${
-              snapshot.userIdleSeconds >= 180
-                ? "text-[#f59e0b]"
-                : "text-[#f4f4f5]"
-            }`}
-          >
-            {formatDurationCompact(snapshot.userIdleSeconds)}
+
+        <span
+          className="hidden xl:inline-block h-3 w-px bg-white/[0.08]"
+          aria-hidden="true"
+        />
+
+        <div
+          className="hidden xl:flex items-center gap-1.5 whitespace-nowrap"
+          title={
+            lang === "id"
+              ? "Total lalu lintas internet masuk dan keluar saat ini"
+              : "Combined active download and upload throughput"
+          }
+        >
+          <span className="text-[#64748b]">Internet</span>
+          <span className="metric-mono text-[#06b6d4] font-medium">
+            {totalNet > 0
+              ? formatBytesPerSec(totalNet)
+              : snapshot.captureMode === "socketTableOnly"
+                ? `${snapshot.flows.filter((f) => !f.isPrivate).length} ${
+                    lang === "id" ? "koneksi" : "links"
+                  }`
+                : "0 B/s"}
           </span>
         </div>
-        <span className="h-3 w-px bg-white/[0.08]" aria-hidden="true" />
-        <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-medium metric-mono whitespace-nowrap ${
-            mode === "live"
-              ? "bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
-              : "bg-[#f59e0b]/14 text-[#f59e0b] border border-[#f59e0b]/40"
-          }`}
+
+        {detailMode === "technical" && (
+          <>
+            <span
+              className="hidden 2xl:inline-block h-3 w-px bg-white/[0.08]"
+              aria-hidden="true"
+            />
+            <div
+              className="hidden 2xl:flex items-center gap-1.5 whitespace-nowrap"
+              title={
+                lang === "id"
+                  ? "Durasi mouse & keyboard tidak disentuh (dipakai detektor pencurian data saat laptop ditinggal)"
+                  : "Keyboard & mouse idle duration used by idle exfiltration detector"
+              }
+            >
+              <span className="text-[#64748b]">Diam</span>
+              <span
+                className={`metric-mono ${
+                  snapshot.userIdleSeconds >= 180
+                    ? "text-[#f59e0b]"
+                    : "text-[#f4f4f5]"
+                }`}
+              >
+                {formatDurationCompact(snapshot.userIdleSeconds)}
+              </span>
+            </div>
+          </>
+        )}
+
+        <div
+          className="hidden 2xl:flex items-center gap-1 h-6 px-2 rounded-md bg-[#09090b] border border-white/[0.08] text-[10px] whitespace-nowrap"
+          title={
+            lang === "id"
+              ? "Beban CPU yang dipakai aplikasi NadiOS sendiri (sangat ringan & hemat baterai)"
+              : "NadiOS's own tiny CPU footprint"
+          }
         >
-          {mode === "live" ? "LIVE 1HZ" : "REWIND"}
-        </span>
+          <Cpu size={12} weight="regular" className="text-[#06b6d4]" />
+          <span className="text-[#64748b]">
+            {lang === "id" ? "Beban App" : "App CPU"}
+          </span>
+          <span className="metric-mono text-[#06b6d4]">
+            {snapshot.nadiosCpuPercent.toFixed(1)}%
+          </span>
+        </div>
       </div>
 
-      {/* Operator Controls + Self CPU */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Right Friendly Action Controls */}
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onToggleMask}
           aria-pressed={snapshot.privacyMaskEnabled}
+          title={
+            lang === "id"
+              ? "Sembunyikan angka alamat IP rumahmu agar aman saat rekam layar atau screenshot"
+              : "Mask your IP addresses so screenshots and livestreams stay private"
+          }
           className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
             snapshot.privacyMaskEnabled
               ? "bg-[#06b6d4]/14 border-[#06b6d4]/45 text-[#06b6d4]"
@@ -166,13 +362,20 @@ export function TopTelemetryBar({
           ) : (
             <Eye size={13} weight="regular" />
           )}
-          <span>Mask IP</span>
+          <span className="hidden md:inline">
+            {lang === "id" ? "Samarkan IP" : "Hide IP"}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onToggleSimulation}
           aria-pressed={snapshot.simulationActive}
+          title={
+            lang === "id"
+              ? "Simulasi aman 100%: buat contoh ancaman palsu untuk mencoba fitur deteksi & blokir NadiOS"
+              : "100% safe demo: inject a fake threat to test NadiOS alerts, map arcs, and firewall blocking"
+          }
           className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
             snapshot.simulationActive
               ? "bg-[#f43f5e]/15 border-[#f43f5e]/50 text-[#f43f5e]"
@@ -180,12 +383,25 @@ export function TopTelemetryBar({
           }`}
         >
           <Lightning size={13} weight="regular" />
-          <span>{snapshot.simulationActive ? "Stop Sim" : "Simulate Burst"}</span>
+          <span>
+            {snapshot.simulationActive
+              ? lang === "id"
+                ? "Stop Simulasi"
+                : "Stop Demo"
+              : lang === "id"
+                ? "Simulasi Uji"
+                : "Demo Test"}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onOpenQuarantineTab}
+          title={
+            lang === "id"
+              ? "Lihat dan buka kembali aplikasi yang internetnya sedang diblokir oleh NadiOS"
+              : "View and unblock apps currently restricted in Windows Firewall"
+          }
           className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
             quarantineCount > 0
               ? "bg-[#f43f5e]/15 border-[#f43f5e]/50 text-[#f43f5e]"
@@ -193,19 +409,75 @@ export function TopTelemetryBar({
           }`}
         >
           <LockKey size={13} weight="regular" />
-          <span className="metric-mono">Quarantine ({quarantineCount})</span>
+          <span className="metric-mono">
+            {lang === "id"
+              ? `Blokir (${quarantineCount})`
+              : `Blocked (${quarantineCount})`}
+          </span>
         </button>
 
-        <div
-          className="hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-[#09090b] border border-white/[0.08] text-[11px] whitespace-nowrap"
-          title="NadiOS Self CPU Overhead"
-        >
-          <Cpu size={13} weight="regular" className="text-[#06b6d4]" />
-          <span className="text-[#64748b]">SELF</span>
-          <span className="metric-mono text-[#06b6d4]">
-            {snapshot.nadiosCpuPercent.toFixed(1)}%
-          </span>
-        </div>
+        {onToggleDetailMode && (
+          <button
+            type="button"
+            onClick={onToggleDetailMode}
+            aria-pressed={detailMode === "technical"}
+            title={
+              lang === "id"
+                ? "Ganti antara tampilan Ringkas (ramah pemula) atau Teknis (tampilkan PID, port, dan kuota detail)"
+                : "Switch between Simple mode (clean overview) and Pro mode (show PIDs, ports, and protocol details)"
+            }
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+              detailMode === "technical"
+                ? "bg-[#06b6d4]/14 border-[#06b6d4]/45 text-[#06b6d4]"
+                : "bg-[#161b22] border-white/[0.12] text-[#94a3b8] hover:text-[#f4f4f5]"
+            }`}
+          >
+            <SlidersHorizontal size={13} weight="regular" />
+            <span className="hidden xl:inline">
+              {detailMode === "technical"
+                ? lang === "id"
+                  ? "Teknis"
+                  : "Pro"
+                : lang === "id"
+                  ? "Ringkas"
+                  : "Simple"}
+            </span>
+          </button>
+        )}
+
+        {onToggleLang && (
+          <button
+            type="button"
+            onClick={onToggleLang}
+            title={
+              lang === "id"
+                ? "Switch interface language to English"
+                : "Ganti bahasa antarmuka ke Bahasa Indonesia"
+            }
+            className="h-7 px-2 rounded-md bg-[#09090b] border border-white/[0.12] text-[11px] metric-mono font-medium text-[#f4f4f5] hover:border-[#06b6d4]/50 cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap"
+          >
+            {lang === "id" ? "ID" : "EN"}
+          </button>
+        )}
+
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            aria-label={lang === "id" ? "Buka panduan cepat" : "Open quick guide"}
+            title={
+              lang === "id"
+                ? "Buka panduan cara pakai NadiOS & kamus istilah (?)"
+                : "Open 30-second NadiOS guide & plain glossary (?)"
+            }
+            className="h-7 px-2 rounded-md bg-[#161b22] border border-white/[0.12] text-[#06b6d4] hover:border-[#06b6d4]/55 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap"
+          >
+            <Question size={14} weight="regular" />
+            <span className="hidden 2xl:inline text-[#f4f4f5]">
+              {lang === "id" ? "Panduan" : "Guide"}
+            </span>
+          </button>
+        )}
       </div>
     </header>
   );
