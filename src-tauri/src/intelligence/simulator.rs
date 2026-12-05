@@ -136,3 +136,44 @@ impl SimulatorState {
         apply_privacy_mask(snapshot);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masks_ipv4_and_ipv6_addresses_deterministically() {
+        assert_eq!(mask_ip_string("114.122.88.42", true), "114.xxx.xxx.42");
+        assert_eq!(mask_ip_string("114.122.88.42", false), "114.122.88.42");
+        assert_eq!(
+            mask_ip_string("2001:4860:4860::8888", true),
+            "2001:xxxx:xxxx:8888"
+        );
+        assert_eq!(mask_ip_string("LAN", true), "LAN");
+    }
+
+    #[test]
+    fn injects_synthetic_threat_burst_and_respects_quarantine_and_mask() {
+        let mut sim = SimulatorState::new();
+        sim.simulation_active = true;
+        sim.privacy_mask_enabled = true;
+
+        let mut snap = TelemetrySnapshot::empty_for_test(10);
+        sim.inject_if_active(&mut snap, false);
+
+        assert!(snap.simulation_active);
+        assert!(snap.privacy_mask_enabled);
+        assert!(snap.processes.iter().any(|p| p.pid == SIM_PID && p.name == SIM_PROCESS_NAME));
+        assert_eq!(snap.flows.len(), 1);
+        assert_eq!(snap.flows[0].remote_addr, "185.xxx.xxx.34");
+        assert_eq!(snap.alerts.len(), 1);
+        assert_eq!(snap.alerts[0].remote_addr.as_deref(), Some("185.xxx.xxx.34"));
+
+        let mut quarantined_snap = TelemetrySnapshot::empty_for_test(11);
+        sim.inject_if_active(&mut quarantined_snap, true);
+        assert!(quarantined_snap.flows.is_empty());
+        assert!(quarantined_snap.alerts.is_empty());
+        assert!(quarantined_snap.processes[0].is_quarantined);
+    }
+}
+
