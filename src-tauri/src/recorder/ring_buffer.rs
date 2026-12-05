@@ -42,25 +42,25 @@ impl FlightRecorder {
 
     /// Appends a snapshot, bounding stored processes/flows and evicting the oldest frame when full.
     pub fn push(&mut self, mut snapshot: TelemetrySnapshot) {
+        let proc_cmp = |a: &crate::models::ProcessSummary, b: &crate::models::ProcessSummary| {
+            let net_a = a.net_up_bytes_per_sec + a.net_down_bytes_per_sec;
+            let net_b = b.net_up_bytes_per_sec + b.net_down_bytes_per_sec;
+            let has_sock_a = a.active_sockets > 0;
+            let has_sock_b = b.active_sockets > 0;
+            b.is_quarantined
+                .cmp(&a.is_quarantined)
+                .then_with(|| net_b.cmp(&net_a))
+                .then_with(|| has_sock_b.cmp(&has_sock_a))
+                .then_with(|| b.active_sockets.cmp(&a.active_sockets))
+                .then_with(|| b.cpu_percent.total_cmp(&a.cpu_percent))
+        };
+
         if snapshot.processes.len() > MAX_SNAPSHOT_PROCESSES {
-            snapshot.processes.select_nth_unstable_by(
-                MAX_SNAPSHOT_PROCESSES,
-                |a, b| {
-                    let net_a = a.net_up_bytes_per_sec + a.net_down_bytes_per_sec;
-                    let net_b = b.net_up_bytes_per_sec + b.net_down_bytes_per_sec;
-                    net_b
-                        .cmp(&net_a)
-                        .then_with(|| b.cpu_percent.total_cmp(&a.cpu_percent))
-                },
-            );
+            snapshot
+                .processes
+                .select_nth_unstable_by(MAX_SNAPSHOT_PROCESSES, proc_cmp);
             snapshot.processes.truncate(MAX_SNAPSHOT_PROCESSES);
-            snapshot.processes.sort_by(|a, b| {
-                let net_a = a.net_up_bytes_per_sec + a.net_down_bytes_per_sec;
-                let net_b = b.net_up_bytes_per_sec + b.net_down_bytes_per_sec;
-                net_b
-                    .cmp(&net_a)
-                    .then_with(|| b.cpu_percent.total_cmp(&a.cpu_percent))
-            });
+            snapshot.processes.sort_by(proc_cmp);
             snapshot.processes.shrink_to_fit();
         }
 
@@ -139,12 +139,28 @@ impl FlightRecorder {
 
     /// Exports the requested snapshot (or latest if `seq == 0`) as pretty-printed JSON.
     pub fn export_json(&self, seq: u64, target_path: &Path) -> Result<String, String> {
-        let snapshot = if seq == 0 {
+        self.export_json_masked(seq, target_path, false)
+    }
+
+    /// Exports the requested snapshot, optionally applying Streamer Privacy Mask IP redaction.
+    pub fn export_json_masked(
+        &self,
+        seq: u64,
+        target_path: &Path,
+        mask_ips: bool,
+    ) -> Result<String, String> {
+        let mut snapshot = if seq == 0 {
             self.latest()
         } else {
             self.get_by_seq(seq)
         }
+        .cloned()
         .ok_or_else(|| format!("Snapshot sequence {seq} not found in flight recorder"))?;
+
+        if mask_ips {
+            snapshot.privacy_mask_enabled = true;
+            crate::intelligence::simulator::apply_privacy_mask(&mut snapshot);
+        }
 
         if let Some(parent) = target_path.parent() {
             if !parent.as_os_str().is_empty() {
@@ -152,7 +168,7 @@ impl FlightRecorder {
                     .map_err(|err| format!("Failed to create export directory: {err}"))?;
             }
         }
-        let json = serde_json::to_string_pretty(snapshot)
+        let json = serde_json::to_string_pretty(&snapshot)
             .map_err(|err| format!("Failed to serialize incident snapshot: {err}"))?;
         std::fs::write(target_path, json)
             .map_err(|err| format!("Failed to write incident JSON: {err}"))?;
@@ -232,11 +248,60 @@ mod tests {
 
         let export_path =
             std::env::temp_dir().join(format!("nadios_export_test_{}.json", std::process::id()));
-        rec.export_json(11, &export_path).expect("export json");
+        rec.export_json_masked(11, &export_path, true)
+            .expect("export masked json");
         let raw = std::fs::read_to_string(&export_path).expect("read exported json");
         let parsed: TelemetrySnapshot = serde_json::from_str(&raw).expect("parse exported json");
         assert_eq!(parsed.seq, 11);
+        assert!(parsed.privacy_mask_enabled);
+        assert_eq!(parsed.flows[0].remote_addr, "1.xxx.xxx.1");
         let _ = std::fs::remove_file(&export_path);
+    }
+
+    #[test]
+    fn retains_socket_active_and_quarantined_processes_in_standard_mode() {
+        let mut rec = FlightRecorder::new(4);
+        let mut snap = TelemetrySnapshot::empty_for_test(1);
+        for i in 0..50u32 {
+            snap.processes.push(ProcessSummary {
+                pid: 2000 + i,
+                name: format!("idle_{i}.exe"),
+                exe_path: String::new(),
+                cpu_percent: 2.0,
+                memory_bytes: 1024,
+                net_up_bytes_per_sec: 0,
+                net_down_bytes_per_sec: 0,
+                total_session_bytes: 0,
+                active_sockets: 0,
+                is_protected: false,
+                is_quarantined: false,
+                primary_domain: None,
+                primary_country: None,
+                protocol_breakdown: Vec::new(),
+            });
+        }
+        snap.processes.push(ProcessSummary {
+            pid: 8842,
+            name: "discord.exe".to_string(),
+            exe_path: String::new(),
+            cpu_percent: 0.0,
+            memory_bytes: 1024,
+            net_up_bytes_per_sec: 0,
+            net_down_bytes_per_sec: 0,
+            total_session_bytes: 0,
+            active_sockets: 4,
+            is_protected: false,
+            is_quarantined: false,
+            primary_domain: None,
+            primary_country: Some("SG".to_string()),
+            protocol_breakdown: Vec::new(),
+        });
+        rec.push(snap);
+        let stored = rec.get_by_seq(1).expect("stored seq 1");
+        assert!(
+            stored.processes.iter().any(|p| p.pid == 8842),
+            "socket-active process must be retained even at 0% CPU in Standard mode"
+        );
     }
 
     #[test]
