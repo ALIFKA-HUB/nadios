@@ -1,0 +1,656 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ConnectionFlow,
+  ProcessSummary,
+  QuarantineEntry,
+  RecorderTickMeta,
+  TelemetrySnapshot,
+} from "../types/telemetry";
+import { maskIpForPrivacy } from "../utils/formatters";
+
+const SIM_PID = 99420;
+const SIM_EXE = "C:\\ProgramData\\NadiOS\\sim\\updater_telemetry.exe";
+const MAX_PREVIEW_FRAMES = 900;
+
+function hasTauriInternals(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+function createPreviewSnapshot(
+  seq: number,
+  privacyMask: boolean,
+  simActive: boolean,
+  quarantines: QuarantineEntry[]
+): TelemetrySnapshot {
+  const nowMs = Date.now();
+  const wave = Math.sin(seq * 0.35);
+  const simQuarantined = quarantines.some(
+    (q) => q.exePath.toLowerCase() === SIM_EXE.toLowerCase()
+  );
+
+  const discordDown = Math.round(360_000 + (wave + 1) * 95_000);
+  const chromeDown = Math.round(120_000 + Math.abs(Math.cos(seq * 0.45)) * 80_000);
+  const codeDown = Math.round(48_000 + Math.abs(Math.sin(seq * 0.2)) * 32_000);
+  const simUp = simActive && !simQuarantined ? 1_480_000 : 0;
+
+  const flows: ConnectionFlow[] = [
+    {
+      flowId: "preview-discord",
+      pid: 8842,
+      processName: "discord.exe",
+      protocol: "https",
+      transport: "TCP",
+      localAddr: maskIpForPrivacy("192.168.1.24", privacyMask),
+      localPort: 54120,
+      remoteAddr: maskIpForPrivacy("162.159.130.232", privacyMask),
+      remotePort: 443,
+      domain: "gateway.discord.gg",
+      countryCode: "SG",
+      countryName: "Singapore",
+      lat: 1.3521,
+      lon: 103.8198,
+      isPrivate: false,
+      bytesUpPerSec: 42_000,
+      bytesDownPerSec: discordDown,
+      totalBytes: 42_800_000 + seq * 24_000,
+      isFlagged: false,
+    },
+    {
+      flowId: "preview-chrome",
+      pid: 4120,
+      processName: "chrome.exe",
+      protocol: "quic",
+      transport: "UDP",
+      localAddr: maskIpForPrivacy("192.168.1.24", privacyMask),
+      localPort: 58012,
+      remoteAddr: maskIpForPrivacy("142.250.190.46", privacyMask),
+      remotePort: 443,
+      domain: "clients4.google.com",
+      countryCode: "US",
+      countryName: "United States",
+      lat: 37.422,
+      lon: -122.0841,
+      isPrivate: false,
+      bytesUpPerSec: 18_500,
+      bytesDownPerSec: chromeDown,
+      totalBytes: 19_400_000 + seq * 14_000,
+      isFlagged: false,
+    },
+    {
+      flowId: "preview-code",
+      pid: 6304,
+      processName: "Code.exe",
+      protocol: "https",
+      transport: "TCP",
+      localAddr: maskIpForPrivacy("192.168.1.24", privacyMask),
+      localPort: 60190,
+      remoteAddr: maskIpForPrivacy("140.82.114.21", privacyMask),
+      remotePort: 443,
+      domain: "api.github.com",
+      countryCode: "JP",
+      countryName: "Japan",
+      lat: 35.6762,
+      lon: 139.6503,
+      isPrivate: false,
+      bytesUpPerSec: 12_200,
+      bytesDownPerSec: codeDown,
+      totalBytes: 8_200_000 + seq * 8_000,
+      isFlagged: false,
+    },
+  ];
+
+  const processes: ProcessSummary[] = [
+    {
+      pid: 8842,
+      name: "discord.exe",
+      exePath: "C:\\Users\\Operator\\AppData\\Local\\Discord\\app-1.0.9168\\Discord.exe",
+      cpuPercent: Number((3.8 + Math.abs(wave) * 1.9).toFixed(1)),
+      memoryBytes: 388 * 1024 * 1024,
+      netUpBytesPerSec: 42_000,
+      netDownBytesPerSec: discordDown,
+      totalSessionBytes: 42_800_000 + seq * 24_000,
+      activeSockets: 4,
+      isProtected: false,
+      isQuarantined: false,
+      primaryDomain: "gateway.discord.gg",
+      primaryCountry: "SG",
+      protocolBreakdown: [
+        { protocol: "https", bytes: 38_000_000, percent: 88.8 },
+        { protocol: "dns", bytes: 4_800_000, percent: 11.2 },
+      ],
+    },
+    {
+      pid: 4120,
+      name: "chrome.exe",
+      exePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      cpuPercent: Number((6.4 + Math.abs(Math.cos(seq * 0.25)) * 3.1).toFixed(1)),
+      memoryBytes: 1_180 * 1024 * 1024,
+      netUpBytesPerSec: 18_500,
+      netDownBytesPerSec: chromeDown,
+      totalSessionBytes: 19_400_000 + seq * 14_000,
+      activeSockets: 9,
+      isProtected: false,
+      isQuarantined: false,
+      primaryDomain: "clients4.google.com",
+      primaryCountry: "US",
+      protocolBreakdown: [
+        { protocol: "quic", bytes: 12_400_000, percent: 63.9 },
+        { protocol: "https", bytes: 6_200_000, percent: 32.0 },
+        { protocol: "dns", bytes: 800_000, percent: 4.1 },
+      ],
+    },
+    {
+      pid: 6304,
+      name: "Code.exe",
+      exePath: "C:\\Users\\Operator\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+      cpuPercent: Number((2.2 + Math.abs(wave) * 0.9).toFixed(1)),
+      memoryBytes: 640 * 1024 * 1024,
+      netUpBytesPerSec: 12_200,
+      netDownBytesPerSec: codeDown,
+      totalSessionBytes: 8_200_000 + seq * 8_000,
+      activeSockets: 3,
+      isProtected: false,
+      isQuarantined: false,
+      primaryDomain: "api.github.com",
+      primaryCountry: "JP",
+      protocolBreakdown: [{ protocol: "https", bytes: 8_200_000, percent: 100 }],
+    },
+    {
+      pid: 1044,
+      name: "svchost.exe",
+      exePath: "C:\\Windows\\System32\\svchost.exe",
+      cpuPercent: 0.9,
+      memoryBytes: 62 * 1024 * 1024,
+      netUpBytesPerSec: 640,
+      netDownBytesPerSec: 1_280,
+      totalSessionBytes: 1_100_000,
+      activeSockets: 2,
+      isProtected: true,
+      isQuarantined: false,
+      primaryDomain: null,
+      primaryCountry: "LAN",
+      protocolBreakdown: [{ protocol: "dns", bytes: 1_100_000, percent: 100 }],
+    },
+  ];
+
+  const alerts = [];
+  if (simActive && !simQuarantined) {
+    flows.push({
+      flowId: "sim-flow-4444",
+      pid: SIM_PID,
+      processName: "[SIM] updater_telemetry.exe",
+      protocol: "rawTcp",
+      transport: "TCP",
+      localAddr: maskIpForPrivacy("192.168.1.24", privacyMask),
+      localPort: 58412,
+      remoteAddr: maskIpForPrivacy("185.220.101.34", privacyMask),
+      remotePort: 4444,
+      domain: "telemetry-sync.edge-node.net",
+      countryCode: "DE",
+      countryName: "Germany",
+      lat: 50.1109,
+      lon: 8.6821,
+      isPrivate: false,
+      bytesUpPerSec: simUp,
+      bytesDownPerSec: 42_000,
+      totalBytes: 18_420_000,
+      isFlagged: true,
+    });
+    processes.unshift({
+      pid: SIM_PID,
+      name: "[SIM] updater_telemetry.exe",
+      exePath: SIM_EXE,
+      cpuPercent: 74.5,
+      memoryBytes: 512 * 1024 * 1024,
+      netUpBytesPerSec: simUp,
+      netDownBytesPerSec: 42_000,
+      totalSessionBytes: 18_420_000,
+      activeSockets: 2,
+      isProtected: false,
+      isQuarantined: false,
+      primaryDomain: "telemetry-sync.edge-node.net",
+      primaryCountry: "DE",
+      protocolBreakdown: [{ protocol: "rawTcp", bytes: 18_420_000, percent: 100 }],
+    });
+    alerts.push({
+      id: `sim-alert-${seq}`,
+      seq,
+      timestampMs: nowMs,
+      pid: SIM_PID,
+      processName: "[SIM] updater_telemetry.exe",
+      exePath: SIM_EXE,
+      severity: "critical" as const,
+      kind: "idleExfiltration" as const,
+      title: "Simulated burst: [SIM] updater_telemetry.exe",
+      detail: `Transmitting 1.41 MB/s to ${maskIpForPrivacy("185.220.101.34", privacyMask)}:4444 (DE)`,
+      remoteAddr: maskIpForPrivacy("185.220.101.34", privacyMask),
+      remotePort: 4444,
+      countryCode: "DE",
+    });
+  } else if (simActive && simQuarantined) {
+    processes.unshift({
+      pid: SIM_PID,
+      name: "[SIM] updater_telemetry.exe",
+      exePath: SIM_EXE,
+      cpuPercent: 2.1,
+      memoryBytes: 94 * 1024 * 1024,
+      netUpBytesPerSec: 0,
+      netDownBytesPerSec: 0,
+      totalSessionBytes: 18_420_000,
+      activeSockets: 0,
+      isProtected: false,
+      isQuarantined: true,
+      primaryDomain: "telemetry-sync.edge-node.net",
+      primaryCountry: "DE",
+      protocolBreakdown: [],
+    });
+  }
+
+  return {
+    seq,
+    timestampMs: nowMs,
+    privilegeTier: "elevated",
+    captureMode: "rawSocketActive",
+    privacyMaskEnabled: privacyMask,
+    simulationActive: simActive,
+    systemCpuPercent: Number((12.8 + Math.abs(wave) * 4.5 + (simActive && !simQuarantined ? 32 : 0)).toFixed(1)),
+    memoryUsedBytes: 9.4 * 1024 * 1024 * 1024,
+    memoryTotalBytes: 16.0 * 1024 * 1024 * 1024,
+    userIdleSeconds: simActive ? 210 : 4,
+    nadiosCpuPercent: 0.6,
+    nadiosMemoryBytes: 14.2 * 1024 * 1024,
+    totalNetUpBytesPerSec: 73_340 + simUp,
+    totalNetDownBytesPerSec: discordDown + chromeDown + codeDown + 1_280,
+    protocolTotals: [
+      { protocol: "https", bytes: 46_200_000, percent: 64.5 },
+      { protocol: "quic", bytes: 12_400_000, percent: 17.3 },
+      { protocol: "dns", bytes: 6_700_000, percent: 9.4 },
+      { protocol: "rawTcp", bytes: 6_300_000, percent: 8.8 },
+    ],
+    processes,
+    flows,
+    alerts,
+    quarantines,
+  };
+}
+
+export interface TelemetryEngineState {
+  snapshot: TelemetrySnapshot;
+  timeline: RecorderTickMeta[];
+  mode: "live" | "rewind";
+  rewindSeq: number | null;
+  statusMessage: string | null;
+  isTauriRuntime: boolean;
+  scrubToSeq: (seq: number) => Promise<void>;
+  returnToLive: () => void;
+  togglePrivacyMask: () => Promise<void>;
+  toggleSimulation: () => Promise<void>;
+  elevatePrivileges: () => Promise<void>;
+  killProcess: (pid: number, name: string) => Promise<void>;
+  quarantineExe: (exePath: string, processName: string) => Promise<void>;
+  removeQuarantineRule: (ruleId: string) => Promise<void>;
+  clearAllQuarantineRules: () => Promise<void>;
+  exportIncident: (seq: number) => Promise<void>;
+  clearStatus: () => void;
+}
+
+export function useTelemetryEngine(): TelemetryEngineState {
+  const isTauri = hasTauriInternals();
+  const previewSeqRef = useRef(36);
+  const previewFramesRef = useRef<TelemetrySnapshot[]>([]);
+  const previewMaskRef = useRef(false);
+  const previewSimRef = useRef(false);
+  const previewQuarantinesRef = useRef<QuarantineEntry[]>([]);
+
+  if (!isTauri && previewFramesRef.current.length === 0) {
+    const seeded: TelemetrySnapshot[] = [];
+    for (let s = 1; s <= 36; s++) {
+      seeded.push(createPreviewSnapshot(s, false, s >= 22 && s <= 26, []));
+    }
+    previewFramesRef.current = seeded;
+  }
+
+  const [liveSnapshot, setLiveSnapshot] = useState<TelemetrySnapshot>(() =>
+    isTauri
+      ? createPreviewSnapshot(0, false, false, [])
+      : previewFramesRef.current[previewFramesRef.current.length - 1]
+  );
+  const [rewindSnapshot, setRewindSnapshot] = useState<TelemetrySnapshot | null>(null);
+  const [timeline, setTimeline] = useState<RecorderTickMeta[]>(() =>
+    isTauri
+      ? []
+      : previewFramesRef.current.map((f) => ({
+          seq: f.seq,
+          timestampMs: f.timestampMs,
+          systemCpuPercent: f.systemCpuPercent,
+          totalNetBytesPerSec: f.totalNetUpBytesPerSec + f.totalNetDownBytesPerSec,
+          hasAnomaly: f.alerts.length > 0,
+          alertCount: f.alerts.length,
+        }))
+  );
+  const [mode, setMode] = useState<"live" | "rewind">("live");
+  const [rewindSeq, setRewindSeq] = useState<number | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isTauri) {
+      let unlisten: (() => void) | null = null;
+      let cancelled = false;
+
+      (async () => {
+        const [{ listen }, { invoke }] = await Promise.all([
+          import("@tauri-apps/api/event"),
+          import("@tauri-apps/api/core"),
+        ]);
+        if (cancelled) return;
+
+        const initial = await invoke<TelemetrySnapshot | null>("get_latest_snapshot");
+        if (initial && !cancelled) {
+          setLiveSnapshot(initial);
+        }
+        const initialMeta = await invoke<RecorderTickMeta[]>("get_recorder_timeline");
+        if (!cancelled) {
+          setTimeline(initialMeta);
+        }
+
+        unlisten = await listen<TelemetrySnapshot>("telemetry://tick", async (event) => {
+          if (cancelled) return;
+          const snap = event.payload;
+          setLiveSnapshot(snap);
+          setTimeline((prev) => {
+            const next = [
+              ...prev,
+              {
+                seq: snap.seq,
+                timestampMs: snap.timestampMs,
+                systemCpuPercent: snap.systemCpuPercent,
+                totalNetBytesPerSec:
+                  snap.totalNetUpBytesPerSec + snap.totalNetDownBytesPerSec,
+                hasAnomaly: snap.alerts.length > 0,
+                alertCount: snap.alerts.length,
+              },
+            ];
+            return next.length > MAX_PREVIEW_FRAMES
+              ? next.slice(next.length - MAX_PREVIEW_FRAMES)
+              : next;
+          });
+        });
+      })();
+
+      return () => {
+        cancelled = true;
+        if (unlisten) unlisten();
+      };
+    }
+
+    const timer = window.setInterval(() => {
+      previewSeqRef.current += 1;
+      const next = createPreviewSnapshot(
+        previewSeqRef.current,
+        previewMaskRef.current,
+        previewSimRef.current,
+        previewQuarantinesRef.current
+      );
+      const frames = [...previewFramesRef.current, next];
+      previewFramesRef.current =
+        frames.length > MAX_PREVIEW_FRAMES
+          ? frames.slice(frames.length - MAX_PREVIEW_FRAMES)
+          : frames;
+      setLiveSnapshot(next);
+      setTimeline(
+        previewFramesRef.current.map((f) => ({
+          seq: f.seq,
+          timestampMs: f.timestampMs,
+          systemCpuPercent: f.systemCpuPercent,
+          totalNetBytesPerSec: f.totalNetUpBytesPerSec + f.totalNetDownBytesPerSec,
+          hasAnomaly: f.alerts.length > 0,
+          alertCount: f.alerts.length,
+        }))
+      );
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isTauri]);
+
+  const scrubToSeq = useCallback(
+    async (seq: number) => {
+      setMode("rewind");
+      setRewindSeq(seq);
+      if (isTauri) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const snap = await invoke<TelemetrySnapshot | null>("get_snapshot_at", { seq });
+        if (snap) {
+          setRewindSnapshot(snap);
+        }
+      } else {
+        const found = previewFramesRef.current.find((f) => f.seq === seq) ?? null;
+        if (found) {
+          setRewindSnapshot(found);
+        }
+      }
+    },
+    [isTauri]
+  );
+
+  const returnToLive = useCallback(() => {
+    setMode("live");
+    setRewindSeq(null);
+    setRewindSnapshot(null);
+  }, []);
+
+  const togglePrivacyMask = useCallback(async () => {
+    const next = !(mode === "rewind" && rewindSnapshot ? rewindSnapshot : liveSnapshot)
+      .privacyMaskEnabled;
+    if (isTauri) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke<boolean>("set_privacy_mask", { enabled: next });
+      setStatusMessage(next ? "Privacy Mask enabled" : "Privacy Mask disabled");
+    } else {
+      previewMaskRef.current = next;
+      const updated = createPreviewSnapshot(
+        previewSeqRef.current,
+        next,
+        previewSimRef.current,
+        previewQuarantinesRef.current
+      );
+      setLiveSnapshot(updated);
+      setStatusMessage(next ? "Privacy Mask enabled" : "Privacy Mask disabled");
+    }
+  }, [isTauri, liveSnapshot, mode, rewindSnapshot]);
+
+  const toggleSimulation = useCallback(async () => {
+    const next = !liveSnapshot.simulationActive;
+    if (isTauri) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke<boolean>("trigger_incident_simulation", { active: next });
+      setStatusMessage(
+        next ? "Synthetic threat burst injected" : "Incident simulation stopped"
+      );
+    } else {
+      previewSimRef.current = next;
+      const updated = createPreviewSnapshot(
+        previewSeqRef.current,
+        previewMaskRef.current,
+        next,
+        previewQuarantinesRef.current
+      );
+      setLiveSnapshot(updated);
+      setStatusMessage(
+        next ? "Synthetic threat burst injected" : "Incident simulation stopped"
+      );
+    }
+  }, [isTauri, liveSnapshot.simulationActive]);
+
+  const elevatePrivileges = useCallback(async () => {
+    if (!isTauri) {
+      setStatusMessage("Already running preview in Elevated simulation mode");
+      return;
+    }
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke<void>("relaunch_as_admin");
+    } catch (err) {
+      setStatusMessage(String(err));
+    }
+  }, [isTauri]);
+
+  const killProcess = useCallback(
+    async (pid: number, name: string) => {
+      try {
+        if (isTauri) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          await invoke<void>("kill_process_guarded", { pid, name });
+        } else if (pid === SIM_PID) {
+          previewSimRef.current = false;
+        }
+        setStatusMessage(`Terminated ${name} (PID ${pid})`);
+      } catch (err) {
+        setStatusMessage(String(err));
+      }
+    },
+    [isTauri]
+  );
+
+  const quarantineExe = useCallback(
+    async (exePath: string, processName: string) => {
+      try {
+        if (isTauri) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const entry = await invoke<QuarantineEntry>("quarantine_executable", {
+            exePath,
+            processName,
+          });
+          setStatusMessage(`Quarantined ${entry.processName} (${entry.outboundRuleName})`);
+        } else {
+          const entry: QuarantineEntry = {
+            ruleId: `preview_${Date.now()}`,
+            processName,
+            exePath,
+            createdAtMs: Date.now(),
+            outboundRuleName: `NadiOS_Block_${processName.replace(/[^a-zA-Z0-9]/g, "_")}_OUT`,
+            inboundRuleName: `NadiOS_Block_${processName.replace(/[^a-zA-Z0-9]/g, "_")}_IN`,
+            isSimulated: exePath === SIM_EXE,
+          };
+          previewQuarantinesRef.current = [...previewQuarantinesRef.current, entry];
+          setLiveSnapshot(
+            createPreviewSnapshot(
+              previewSeqRef.current,
+              previewMaskRef.current,
+              previewSimRef.current,
+              previewQuarantinesRef.current
+            )
+          );
+          setStatusMessage(`Quarantined ${entry.processName}`);
+        }
+      } catch (err) {
+        setStatusMessage(String(err));
+      }
+    },
+    [isTauri]
+  );
+
+  const removeQuarantineRule = useCallback(
+    async (ruleId: string) => {
+      try {
+        if (isTauri) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          await invoke<void>("remove_quarantine", { ruleId });
+        } else {
+          previewQuarantinesRef.current = previewQuarantinesRef.current.filter(
+            (q) => q.ruleId !== ruleId
+          );
+          setLiveSnapshot(
+            createPreviewSnapshot(
+              previewSeqRef.current,
+              previewMaskRef.current,
+              previewSimRef.current,
+              previewQuarantinesRef.current
+            )
+          );
+        }
+        setStatusMessage(`Restored network access for rule ${ruleId}`);
+      } catch (err) {
+        setStatusMessage(String(err));
+      }
+    },
+    [isTauri]
+  );
+
+  const clearAllQuarantineRules = useCallback(async () => {
+    try {
+      if (isTauri) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const count = await invoke<number>("clear_all_quarantines");
+        setStatusMessage(`Cleared ${count} firewall quarantine rules`);
+      } else {
+        const count = previewQuarantinesRef.current.length;
+        previewQuarantinesRef.current = [];
+        setLiveSnapshot(
+          createPreviewSnapshot(
+            previewSeqRef.current,
+            previewMaskRef.current,
+            previewSimRef.current,
+            []
+          )
+        );
+        setStatusMessage(`Cleared ${count} firewall quarantine rules`);
+      }
+    } catch (err) {
+      setStatusMessage(String(err));
+    }
+  }, [isTauri]);
+
+  const exportIncident = useCallback(
+    async (seq: number) => {
+      try {
+        if (isTauri) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const savedPath = await invoke<string>("export_incident_snapshot", {
+            seq,
+            targetPath: null,
+          });
+          setStatusMessage(`Exported incident JSON to ${savedPath}`);
+        } else {
+          const active =
+            mode === "rewind" && rewindSnapshot ? rewindSnapshot : liveSnapshot;
+          const blob = new Blob([JSON.stringify(active, null, 2)], {
+            type: "application/json",
+          });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `nadios-incident-seq-${active.seq}.json`;
+          link.click();
+          URL.revokeObjectURL(url);
+          setStatusMessage(`Downloaded nadios-incident-seq-${active.seq}.json`);
+        }
+      } catch (err) {
+        setStatusMessage(String(err));
+      }
+    },
+    [isTauri, liveSnapshot, mode, rewindSnapshot]
+  );
+
+  const snapshot =
+    mode === "rewind" && rewindSnapshot ? rewindSnapshot : liveSnapshot;
+
+  return {
+    snapshot,
+    timeline,
+    mode,
+    rewindSeq,
+    statusMessage,
+    isTauriRuntime: isTauri,
+    scrubToSeq,
+    returnToLive,
+    togglePrivacyMask,
+    toggleSimulation,
+    elevatePrivileges,
+    killProcess,
+    quarantineExe,
+    removeQuarantineRule,
+    clearAllQuarantineRules,
+    exportIncident,
+    clearStatus: () => setStatusMessage(null),
+  };
+}
