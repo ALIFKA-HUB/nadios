@@ -144,4 +144,35 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     expect(dockCode.includes("Kembali ke Live")).toBe(false);
     expect(dockCode.includes("Return to Live")).toBe(false);
   });
+
+  it("enforces Midnight Slate (dark) as the initial default across index.html, tokens.css, App.tsx, and DESIGN.md", async () => {
+    const indexHtml = rootDocs["../../index.html"] ?? "";
+    expect(indexHtml).toContain('data-theme="dark"');
+    expect(indexHtml).toContain('class="dark"');
+    expect(indexHtml).toContain('s === "light" ? "light" : "dark"');
+
+    const fsModuleName = "node:" + "fs";
+    const { readFileSync } = (await import(/* @vite-ignore */ fsModuleName)) as {
+      readFileSync: (path: URL, encoding: string) => string;
+    };
+    const tokensCss = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+    const darkRootMatch = tokensCss.search(
+      /:root,\s*:root\[data-theme=["']?dark["']?\]/
+    );
+    const lightRootMatch = tokensCss.search(
+      /:root\[data-theme=["']?light["']?\]/
+    );
+    expect(darkRootMatch).toBeGreaterThanOrEqual(0);
+    expect(lightRootMatch).toBeGreaterThan(darkRootMatch);
+    expect(tokensCss.toLowerCase()).toMatch(/--bg-canvas:\s*#0b0f17/);
+    expect(tokensCss.toLowerCase()).toMatch(/--text-muted:\s*#94a3b8/);
+
+    const appCode = srcFiles["../App.tsx"] ?? "";
+    expect(appCode).toContain(
+      'readInitialChoice("theme", "nadios.theme", ["dark", "light"] as const, "dark")'
+    );
+
+    const designDoc = rootDocs["../../DESIGN.md"] ?? "";
+    expect(designDoc).toContain("`Midnight Slate` Dark Default");
+  });
 });

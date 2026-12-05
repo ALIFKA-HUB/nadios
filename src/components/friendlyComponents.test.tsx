@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import App from "../App";
 import {
   applySnapshotPrivacyMask,
   createPreviewSnapshot,
@@ -611,5 +612,88 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
       />
     );
     expect(barWithNavHtml).toContain("Mode tampilan layar ringkas");
+  });
+
+  it("defaults App and all themed components to Midnight Slate dark mode when theme prop is omitted", () => {
+    const snap = createMockSnapshot();
+
+    // Full App SSR boots directly in Midnight Slate dark mode with friendly Bento layout
+    const defaultAppHtml = renderToStaticMarkup(<App />);
+    expect(defaultAppHtml).toContain("Laptop Kamu Aman &amp; Terpantau");
+    expect(defaultAppHtml).toContain("Aktifkan mode terang");
+    expect(defaultAppHtml).toContain("#0d131f");
+    expect(defaultAppHtml).toContain('data-theme="dark"');
+    expect(defaultAppHtml).toContain("border-[#94a3b8]");
+
+    // Omitted theme prop defaults to dark across TopTelemetryBar, WorldRadarMap, ProtocolAnomalyPanel, FlightRecorderDock, HairlineSeismograph
+    const defaultBarHtml = renderToStaticMarkup(
+      <TopTelemetryBar
+        snapshot={snap}
+        mode="live"
+        onToggleMask={noop}
+        onToggleSimulation={noop}
+        onElevate={noop}
+        onOpenQuarantineTab={noop}
+        onToggleTheme={noop}
+      />
+    );
+    expect(defaultBarHtml).toContain("Aktifkan mode terang");
+
+    const defaultMapHtml = renderToStaticMarkup(
+      <WorldRadarMap
+        flows={snap.flows}
+        selectedPid={4120}
+        onSelectPid={noop}
+      />
+    );
+    expect(defaultMapHtml).toContain("#0d131f");
+
+    const defaultProtoHtml = renderToStaticMarkup(
+      <ProtocolAnomalyPanel
+        protocolTotals={snap.protocolTotals}
+        alerts={[]}
+        onInspectPid={noop}
+        onQuarantine={noop}
+      />
+    );
+    expect(defaultProtoHtml).toContain("#94a3b8");
+    expect(defaultProtoHtml).toContain('data-theme=&quot;dark&quot;');
+
+    const lightProtoHtml = renderToStaticMarkup(
+      <ProtocolAnomalyPanel
+        protocolTotals={snap.protocolTotals}
+        alerts={[]}
+        onInspectPid={noop}
+        onQuarantine={noop}
+        theme="light"
+      />
+    );
+    expect(lightProtoHtml).toContain("#475569");
+    expect(lightProtoHtml).toContain('data-theme=&quot;light&quot;');
+
+    const defaultDockHtml = renderToStaticMarkup(
+      <FlightRecorderDock
+        timeline={[
+          {
+            seq: 1,
+            timestampMs: 1000,
+            systemCpuPercent: 12,
+            totalNetBytesPerSec: 5000,
+            hasAnomaly: false,
+            alertCount: 0,
+          },
+        ]}
+        mode="live"
+        activeSeq={1}
+        onScrubToSeq={noop}
+        onReturnToLive={noop}
+        onExportIncident={noop}
+      />
+    );
+    expect(defaultDockHtml).toContain("border-[#94a3b8]");
+
+    const defaultSeismoHtml = renderToStaticMarkup(<HairlineSeismograph />);
+    expect(defaultSeismoHtml).toContain("data-theme=&quot;dark&quot;");
+    expect(defaultSeismoHtml).toContain("#0b0f17");
   });
 });

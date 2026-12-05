@@ -2,7 +2,7 @@
 
 **Brand Name:** NadiOS  
 **Brand Essence:** *Every pulse. Every packet.*  
-**Visual Mode:** Dual-Mode Human-First Bento Workspace (`Daylight Slate` Default + `Midnight Slate` Dark Mode)  
+**Visual Mode:** Dual-Mode Human-First Bento Workspace (`Midnight Slate` Dark Default + `Daylight Slate` Light Mode)  
 **Primary Surface:** Windows Desktop App (Tauri v2 WebView2) + Interactive Hairline Instrument
 
 ---
@@ -22,7 +22,7 @@
 
 ## 2. Design Engineering Configuration (`design-taste-frontend`)
 
-> **Design Read:** Redesign-overhaul aplikasi keamanan & pemantau jaringan desktop Windows untuk pengguna laptop awam sekaligus engineer teknis, dengan bahasa visual *Approachable Daylight & Midnight Bento*: menggunakan kartu berjarak lega (`rounded-2xl`), kartu aplikasi ramah pemula tanpa kebisingan `.exe` pada mode `Ringkas`, tabel presisi pada mode `Teknis`, peta kartografi cerah/gelap, serta sakelar tema `Terang / Gelap` dan bahasa `ID / EN`.
+> **Design Read:** Redesign-overhaul aplikasi keamanan & pemantau jaringan desktop Windows untuk pengguna laptop awam sekaligus engineer teknis, dengan bahasa visual *Midnight & Daylight Bento*: hadir secara bawaan dalam tampilan layar gelap **Midnight Slate (`data-theme="dark"`)** yang tenang namun tajam menggunakan kartu berjarak lega (`rounded-2xl`), kartu aplikasi ramah pemula tanpa kebisingan `.exe` pada mode `Ringkas`, tabel presisi pada mode `Teknis`, peta kartografi gelap/terang, serta sakelar tema `Gelap / Terang` (`Daylight Slate`) dan bahasa `ID / EN`.
 
 ### 2.1 The Three Dials
 | Dial | Nilai | Alasan Kalibrasi |
@@ -34,14 +34,14 @@
 ### 2.2 Dual-Mode Semantic Color Tokens (`tokens.css`)
 Seluruh antarmuka mematuhi **Page Theme Lock** (tidak ada kotak hitam terbalik di tengah halaman terang, begitu pula sebaliknya) dan **Color Consistency Lock** pada satu keluarga aksen **Signal Cyan**. Nilai hitam murni `#000000` dan putih murni `#ffffff` tidak digunakan agar kedalaman bidang tetap terjaga.
 
-- **Daylight Slate (`data-theme="light"`, Default Ramah Pengguna Baru):**
+- **Midnight Slate (`:root`, `data-theme="dark"`, Default Dark Dashboard):**
+  - `--bg-canvas: #0b0f17` | `--bg-panel: #121824` | `--bg-subtle: #172030`
+  - `--text-primary: #f4f4f5` (`>16:1` AAA) | `--text-secondary: #cbd5e1` (`>11:1` AAA) | `--text-muted: #94a3b8` (`>=6.3:1` AA pada panel & `>=4.6:1` pada permukaan aksen bertumpuk ganda)
+  - `--accent-signal: #06b6d4` | `--accent-ink: #22d3ee` (`>9.0:1` AAA pada permukaan gelap)
+- **Daylight Slate (`data-theme="light"`, Mode Terang Opsional):**
   - `--bg-canvas: #f1f5f9` | `--bg-panel: #fcfdff` | `--bg-subtle: #eef3f8`
   - `--text-primary: #0f172a` (`>15:1` AAA) | `--text-secondary: #334155` (`>8:1` AAA) | `--text-muted: #475569` (`>5.4:1` AA)
   - `--accent-signal: #06b6d4` | `--accent-ink: #0c5c75` (`>=5.8:1` AA bahkan pada permukaan bertumpuk ganda)
-- **Midnight Slate (`data-theme="dark"`):**
-  - `--bg-canvas: #0b0f17` | `--bg-panel: #121824` | `--bg-subtle: #172030`
-  - `--text-primary: #f4f4f5` (`>16:1` AAA) | `--text-secondary: #cbd5e1` (`>11:1` AAA) | `--text-muted: #8b9bb4` (`>5.8:1` AA)
-  - `--accent-signal: #06b6d4` | `--accent-ink: #22d3ee` (`>9.8:1` AAA pada permukaan gelap)
 
 ### 2.3 Typography & Numeric Stability Rules
 - **UI & Human Copy:** `Geist Sans` (`600` semibold untuk judul `15px - 17px` dan nama aplikasi `14px`, `400/500` untuk kalimat aktivitas `12.5px - 13px`). Tidak menggunakan `Inter` dan tidak menggunakan font *serif*.
@@ -79,7 +79,7 @@ Tata letak dirancang untuk jendela desktop `1366x768` / `1280x800` (minimum `102
 
 ## 4. Interactive Hairline Instrument (`hairline-create`)
 
-NadiOS menyertakan figur isometrik satu-garis **`seismograph`** di atas engine `@lucasmarkes/hairline` (`assets/seismograph.js` dan `assets/hairline-seismograph.html`) yang kini tersinkronisasi penuh dengan tema **Daylight Slate** maupun **Midnight Slate**.
+NadiOS menyertakan figur isometrik satu-garis **`seismograph`** di atas engine `@lucasmarkes/hairline` (`assets/seismograph.js` dan `assets/hairline-seismograph.html`) yang tersinkronisasi penuh dengan tema bawaan **Midnight Slate** maupun **Daylight Slate**.
 
 ---
 
