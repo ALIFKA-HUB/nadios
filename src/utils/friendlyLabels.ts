@@ -457,12 +457,13 @@ export function describeProcess(
   const normalized = (trimmed.split(/[\\/]/).pop() ?? trimmed).toLowerCase();
 
   if (normalized.startsWith("[sim]") || trimmed.toLowerCase().includes("[sim]")) {
-    const cleanSim = trimmed.replace(/^\[sim\]\s*/i, "");
+    const rawSim = trimmed.replace(/^\[sim\]\s*/i, "");
+    const cleanSim = rawSim ? prettifyUnknownExe(rawSim) : "";
     return {
       displayName:
         lang === "id"
-          ? `Simulasi Aman (${cleanSim || "updater_telemetry.exe"})`
-          : `Demo Threat Sim (${cleanSim || "updater_telemetry.exe"})`,
+          ? `Simulasi Aman (${cleanSim || "Updater Telemetry"})`
+          : `Demo Threat Sim (${cleanSim || "Updater Telemetry"})`,
       rawName: trimmed,
       category: "simulation",
       roleLabel: lang === "id" ? "Latihan Simulasi Aman" : "Safe Demo Simulation",
