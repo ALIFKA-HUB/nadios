@@ -227,3 +227,64 @@ impl QuarantineLedger {
         Ok(count)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_firewall_arguments_and_rejects_injection_chars() {
+        assert!(validate_firewall_target(r#"C:\bad"path\app.exe"#, "app.exe").is_err());
+        assert!(validate_firewall_target(r"C:\bad&cmd\app.exe", "app.exe").is_err());
+        assert!(
+            validate_firewall_target(r"C:\Windows\System32\svchost.exe", "svchost.exe").is_err()
+        );
+        assert!(validate_firewall_target(SIM_EXE_PATH, "[SIM] updater_telemetry.exe").is_ok());
+
+        let args = build_netsh_add_args("NadiOS_Block_app_OUT", "out", r"C:\Tools\app.exe");
+        assert_eq!(
+            args,
+            vec![
+                "advfirewall",
+                "firewall",
+                "add",
+                "rule",
+                "name=NadiOS_Block_app_OUT",
+                "dir=out",
+                "action=block",
+                r"program=C:\Tools\app.exe",
+                "enable=yes",
+            ]
+        );
+    }
+
+    #[test]
+    fn persists_and_syncs_quarantine_ledger_state() {
+        let ledger_file = std::env::temp_dir()
+            .join(format!("nadios_ledger_test_{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&ledger_file);
+
+        let mut ledger = QuarantineLedger::load_from(ledger_file.clone());
+        let entry = ledger
+            .quarantine(
+                SIM_EXE_PATH,
+                "[SIM] updater_telemetry.exe",
+                PrivilegeTier::Standard,
+                123_456,
+            )
+            .expect("simulated quarantine succeeds on standard tier");
+        assert!(entry.is_simulated);
+        assert!(ledger.is_quarantined(SIM_EXE_PATH));
+
+        // Reload from disk to verify persistence
+        let mut reloaded = QuarantineLedger::load_from(ledger_file.clone());
+        assert_eq!(reloaded.list().len(), 1);
+        reloaded
+            .remove(&entry.rule_id, PrivilegeTier::Standard)
+            .expect("remove simulated entry");
+        assert!(reloaded.list().is_empty());
+
+        let _ = std::fs::remove_file(&ledger_file);
+    }
+}
+
