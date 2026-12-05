@@ -1,5 +1,7 @@
 pub mod dissector;
+pub mod intelligence;
 pub mod models;
+pub mod recorder;
 pub mod sniffer;
 pub mod win32;
 
