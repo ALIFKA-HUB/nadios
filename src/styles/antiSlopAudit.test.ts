@@ -37,11 +37,13 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     }
   });
 
-  it("uses zero pure black (#000000), zero lucide-react, and zero emojis in UI", () => {
+  it("uses zero pure black (#000000), zero lucide-react, zero h-screen, and zero emojis in UI", () => {
     for (const [filePath, content] of Object.entries({
       ...srcFiles,
       "../../index.html": rootDocs["../../index.html"] ?? "",
     })) {
+      if (filePath.endsWith("antiSlopAudit.test.ts")) continue;
+
       expect(
         content.toLowerCase().includes("#000000"),
         `Pure black #000000 forbidden in ${filePath}`
@@ -49,6 +51,14 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
       expect(
         content.includes("lucide-react"),
         `Forbidden icon library lucide-react in ${filePath}`
+      ).toBe(false);
+      expect(
+        /\bh-screen\b/.test(content),
+        `Unstable viewport unit h-screen forbidden in ${filePath}; use min-h-[100dvh]`
+      ).toBe(false);
+      expect(
+        content.includes('addEventListener("scroll"'),
+        `Raw scroll listener forbidden in ${filePath}`
       ).toBe(false);
       expect(
         EMOJI_PATTERN.test(content),
@@ -73,6 +83,17 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
       expect(code, `${key} must use .metric-mono for tabular-nums`).toContain(
         "metric-mono"
       );
+    }
+
+    const ctaSurfaces = [
+      ...numericComponents,
+      "../components/OnboardingGuideModal.tsx",
+      "../App.tsx",
+    ];
+
+    for (const key of ctaSurfaces) {
+      const code = srcFiles[key];
+      expect(code, `Missing surface ${key}`).toBeDefined();
       if (/bg-\[#06b6d4\](?!\/)/.test(code)) {
         expect(
           code,
