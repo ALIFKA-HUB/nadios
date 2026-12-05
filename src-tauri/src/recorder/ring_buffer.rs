@@ -122,3 +122,84 @@ impl FlightRecorder {
         Ok(target_path.to_string_lossy().into_owned())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{AppProtocol, ConnectionFlow, ProcessSummary};
+
+    #[test]
+    fn ring_buffer_evicts_oldest_past_900_and_supports_o1_seq_lookup() {
+        let mut rec = FlightRecorder::new(DEFAULT_RECORDER_CAPACITY);
+        for seq in 1..=905 {
+            rec.push(TelemetrySnapshot::empty_for_test(seq));
+        }
+        assert_eq!(rec.len(), 900);
+        assert!(rec.get_by_seq(5).is_none());
+        assert_eq!(rec.get_by_seq(6).expect("seq 6").seq, 6);
+        assert_eq!(rec.get_by_seq(905).expect("seq 905").seq, 905);
+        assert_eq!(rec.timeline_meta().len(), 900);
+    }
+
+    #[test]
+    fn truncates_processes_and_flows_to_budget_and_exports_json() {
+        let mut rec = FlightRecorder::new(10);
+        let mut snap = TelemetrySnapshot::empty_for_test(11);
+        for i in 0..80u32 {
+            snap.processes.push(ProcessSummary {
+                pid: 1000 + i,
+                name: format!("proc_{i}.exe"),
+                exe_path: String::new(),
+                cpu_percent: i as f32,
+                memory_bytes: 1024,
+                net_up_bytes_per_sec: i as u64 * 100,
+                net_down_bytes_per_sec: 0,
+                total_session_bytes: 0,
+                active_sockets: 1,
+                is_protected: false,
+                is_quarantined: false,
+                primary_domain: None,
+                primary_country: None,
+                protocol_breakdown: Vec::new(),
+            });
+        }
+        for i in 0..100u16 {
+            snap.flows.push(ConnectionFlow {
+                flow_id: format!("flow-{i}"),
+                pid: 1000,
+                process_name: "proc.exe".to_string(),
+                protocol: AppProtocol::Https,
+                transport: "TCP".to_string(),
+                local_addr: "127.0.0.1".to_string(),
+                local_port: 40000 + i,
+                remote_addr: "1.1.1.1".to_string(),
+                remote_port: 443,
+                domain: None,
+                country_code: "AU".to_string(),
+                country_name: "Australia".to_string(),
+                lat: -33.8,
+                lon: 151.2,
+                is_private: false,
+                bytes_up_per_sec: i as u64 * 50,
+                bytes_down_per_sec: 0,
+                total_bytes: i as u64 * 50,
+                is_flagged: false,
+            });
+        }
+        rec.push(snap);
+        let stored = rec.get_by_seq(11).expect("stored seq 11");
+        assert_eq!(stored.processes.len(), MAX_SNAPSHOT_PROCESSES);
+        assert_eq!(stored.flows.len(), MAX_SNAPSHOT_FLOWS);
+        // Top throughput process (i=79) should be retained first
+        assert_eq!(stored.processes[0].pid, 1079);
+
+        let export_path =
+            std::env::temp_dir().join(format!("nadios_export_test_{}.json", std::process::id()));
+        rec.export_json(11, &export_path).expect("export json");
+        let raw = std::fs::read_to_string(&export_path).expect("read exported json");
+        let parsed: TelemetrySnapshot = serde_json::from_str(&raw).expect("parse exported json");
+        assert_eq!(parsed.seq, 11);
+        let _ = std::fs::remove_file(&export_path);
+    }
+}
+
