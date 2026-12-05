@@ -19,7 +19,7 @@ import {
   formatDurationCompact,
   formatRewindOffset,
 } from "../utils/formatters";
-import type { UiLanguage } from "../utils/friendlyLabels";
+import type { UiLanguage, UiTheme } from "../utils/friendlyLabels";
 
 interface FlightRecorderDockProps {
   timeline: RecorderTickMeta[];
@@ -29,6 +29,7 @@ interface FlightRecorderDockProps {
   onReturnToLive: () => void;
   onExportIncident: (seq: number) => void;
   lang?: UiLanguage;
+  theme?: UiTheme;
 }
 
 export function FlightRecorderDock({
@@ -39,10 +40,12 @@ export function FlightRecorderDock({
   onReturnToLive,
   onExportIncident,
   lang = "id",
+  theme = "light",
 }: FlightRecorderDockProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hoverBadgeRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
+  const isLight = theme === "light";
 
   const latestSeq =
     timeline.length > 0 ? timeline[timeline.length - 1].seq : activeSeq;
@@ -101,7 +104,7 @@ export function FlightRecorderDock({
         : "";
 
       badge.textContent = `${timeLabel} | CPU ${tick.systemCpuPercent.toFixed(1)}% | Net ${formatBytesPerSec(tick.totalNetBytesPerSec)}${anomalySuffix}`;
-      const halfWidth = Math.ceil(badge.offsetWidth / 2) + 6;
+      const halfWidth = Math.ceil(badge.offsetWidth / 2) + 8;
       const minLeft = Math.min(halfWidth, rect.width / 2);
       const maxLeft = Math.max(minLeft, rect.width - halfWidth);
       const clampedLeft = Math.min(
@@ -162,13 +165,14 @@ export function FlightRecorderDock({
     if (!ctx) return;
 
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#12161d";
+    ctx.fillStyle = isLight ? "#eaf0f7" : "#141c2b";
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle baseline gridlines
-    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.strokeStyle = isLight
+      ? "rgba(15, 23, 42, 0.06)"
+      : "rgba(255, 255, 255, 0.06)";
     ctx.lineWidth = 1;
-    [0.33, 0.66].forEach((frac) => {
+    [0.5].forEach((frac) => {
       const y = Math.round(height * frac) + 0.5;
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -188,10 +192,12 @@ export function FlightRecorderDock({
     for (let i = 0; i < timeline.length; i++) {
       if (!timeline[i].hasAnomaly) continue;
       const x = (i / denom) * width;
-      ctx.fillStyle = "rgba(244, 63, 94, 0.24)";
+      ctx.fillStyle = isLight
+        ? "rgba(225, 29, 72, 0.18)"
+        : "rgba(244, 63, 94, 0.24)";
       ctx.fillRect(x - 2, 0, 4, height);
-      ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(x - 1, 0, 2, 7);
+      ctx.fillStyle = isLight ? "#e11d48" : "#f43f5e";
+      ctx.fillRect(x - 1, 0, 2.5, 7);
     }
 
     // Network throughput area + Signal Cyan stroke
@@ -203,14 +209,16 @@ export function FlightRecorderDock({
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = "#06b6d4";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = isLight ? "#0891b2" : "#06b6d4";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     ctx.lineTo(width, height);
     ctx.lineTo(0, height);
     ctx.closePath();
-    ctx.fillStyle = "rgba(6, 182, 212, 0.12)";
+    ctx.fillStyle = isLight
+      ? "rgba(6, 182, 212, 0.15)"
+      : "rgba(6, 182, 212, 0.13)";
     ctx.fill();
 
     // System CPU % Slate trace
@@ -224,7 +232,7 @@ export function FlightRecorderDock({
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = "#94a3b8";
+    ctx.strokeStyle = isLight ? "#475569" : "#94a3b8";
     ctx.lineWidth = 1.15;
     ctx.stroke();
 
@@ -232,28 +240,34 @@ export function FlightRecorderDock({
     const activeIdx = timeline.findIndex((t) => t.seq === activeSeq);
     const playIdx = activeIdx >= 0 ? activeIdx : timeline.length - 1;
     const playX = Math.min(
-      width - 4,
-      Math.max(4, Math.round((playIdx / denom) * width) + 0.5)
+      width - 5,
+      Math.max(5, Math.round((playIdx / denom) * width) + 0.5)
     );
-    const playheadColor = mode === "rewind" ? "#f59e0b" : "#06b6d4";
+    const playheadColor =
+      mode === "rewind"
+        ? isLight
+          ? "#d97706"
+          : "#f59e0b"
+        : isLight
+          ? "#0891b2"
+          : "#06b6d4";
 
     ctx.strokeStyle = playheadColor;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(playX, 0);
     ctx.lineTo(playX, height);
     ctx.stroke();
 
-    // Top thumb cap so new users recognize it as a draggable slider
     ctx.fillStyle = playheadColor;
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(playX - 5, 1, 10, 8, 2);
+      ctx.roundRect(playX - 6, 1, 12, 9, 4);
     } else {
-      ctx.rect(playX - 5, 1, 10, 8);
+      ctx.rect(playX - 6, 1, 12, 9);
     }
     ctx.fill();
-  }, [timeline, activeSeq, mode]);
+  }, [timeline, activeSeq, mode, isLight]);
 
   useEffect(() => {
     drawOscilloscope();
@@ -265,26 +279,24 @@ export function FlightRecorderDock({
   }, [drawOscilloscope]);
 
   return (
-    <footer className="shrink-0 surface-panel border-t border-white/[0.08] px-3.5 py-1.5 flex flex-col gap-1 select-none">
+    <footer className="shrink-0 rounded-2xl surface-panel px-4 py-2.5 flex flex-col gap-1.5 select-none">
       {/* Friendly Header & Time-Travel Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div className="flex items-center gap-2.5 min-w-0">
           <Waveform
-            size={15}
+            size={16}
             weight="regular"
-            className="text-[#06b6d4] shrink-0"
+            className="text-accent-safe shrink-0"
           />
-          <span className="font-semibold text-[12px] tracking-tight text-[#f4f4f5] whitespace-nowrap">
+          <span className="font-semibold text-[13px] tracking-tight text-ink whitespace-nowrap">
             {lang === "id"
               ? "Mesin Waktu 15 Menit"
               : "15-Minute Time Machine"}
           </span>
 
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-medium metric-mono whitespace-nowrap ${
-              mode === "rewind"
-                ? "bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/45"
-                : "bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap ${
+              mode === "rewind" ? "badge-warn" : "badge-accent"
             }`}
           >
             {mode === "rewind"
@@ -297,13 +309,13 @@ export function FlightRecorderDock({
           </span>
 
           {/* Plain Legend */}
-          <div className="hidden lg:flex items-center gap-3 text-[11px] text-[#94a3b8] ml-1">
+          <div className="hidden xl:flex items-center gap-3 text-[11.5px] text-body ml-1">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 border-t-2 border-[#06b6d4] inline-block" />
               <span>Internet</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 border-t-2 border-[#94a3b8] inline-block" />
+              <span className="w-2.5 border-t-2 border-[#475569] inline-block" />
               <span>CPU</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -312,10 +324,20 @@ export function FlightRecorderDock({
             </span>
           </div>
 
-          {activeTick && (
-            <span className="hidden xl:inline text-[11px] metric-mono text-[#94a3b8] whitespace-nowrap">
-              | CPU {activeTick.systemCpuPercent.toFixed(1)}% | Net{" "}
-              {formatBytesPerSec(activeTick.totalNetBytesPerSec)}
+          <span className="hidden lg:inline text-[11.5px] text-muted-safe truncate">
+            {mode === "rewind"
+              ? lang === "id"
+                ? "Sedang melihat rekaman masa lalu"
+                : "Inspecting historical snapshot"
+              : lang === "id"
+                ? "Geser grafik ke kiri jika laptop sempat ngelag tadi"
+                : "Drag left on the timeline to inspect an earlier lag spike"}
+          </span>
+
+          {activeTick && mode === "rewind" && (
+            <span className="hidden 2xl:inline text-[11.5px] metric-mono text-body whitespace-nowrap">
+              (CPU {activeTick.systemCpuPercent.toFixed(1)}% ·{" "}
+              {formatBytesPerSec(activeTick.totalNetBytesPerSec)})
             </span>
           )}
         </div>
@@ -330,12 +352,12 @@ export function FlightRecorderDock({
                   ? "Lihat rekaman kondisi laptop 15 detik sebelumnya"
                   : "Step backward 15 seconds into recorded history"
               }
-              className="h-6 px-2.5 rounded-md bg-[#161b22] border border-white/[0.14] text-[11px] text-[#f4f4f5] inline-flex items-center gap-1 cursor-pointer hover:border-[#06b6d4]/50 active:scale-[0.98] whitespace-nowrap"
+              className="h-7 px-2.5 rounded-xl btn-secondary text-[11.5px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
             >
               <ClockCounterClockwise
-                size={12}
+                size={13}
                 weight="regular"
-                className="text-[#06b6d4]"
+                className="text-accent-safe"
               />
               <span>{lang === "id" ? "Mundur 15d" : "Back 15s"}</span>
             </button>
@@ -350,9 +372,9 @@ export function FlightRecorderDock({
                   ? "Lompat langsung ke detik saat peringatan merah tercatat"
                   : "Jump straight to the latest recorded alert spike"
               }
-              className="h-6 px-2.5 rounded-md bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[11px] font-medium text-[#f43f5e] inline-flex items-center gap-1 cursor-pointer hover:bg-[#f43f5e]/25 active:scale-[0.98] whitespace-nowrap"
+              className="h-7 px-2.5 rounded-xl badge-danger text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
             >
-              <WarningOctagon size={12} weight="regular" />
+              <WarningOctagon size={13} weight="regular" />
               <span>
                 {lang === "id" ? "Lompat ke Masalah" : "Jump to Issue"}
               </span>
@@ -363,9 +385,9 @@ export function FlightRecorderDock({
             <button
               type="button"
               onClick={onReturnToLive}
-              className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+              className="h-7 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
             >
-              <ArrowCounterClockwise size={12} weight="regular" />
+              <ArrowCounterClockwise size={13} weight="regular" />
               <span>
                 {lang === "id" ? "Kembali ke Live" : "Return to Live"}
               </span>
@@ -380,57 +402,48 @@ export function FlightRecorderDock({
                 ? "Simpan rekaman data pada detik ini ke dalam file laporan JSON"
                 : "Save this exact recorded second to a local JSON report"
             }
-            className="h-6 px-2.5 rounded-md bg-[#161b22] border border-white/[0.14] text-[11px] text-[#f4f4f5] inline-flex items-center gap-1 cursor-pointer hover:border-[#06b6d4]/50 active:scale-[0.98] whitespace-nowrap"
+            className="h-7 px-2.5 rounded-xl btn-secondary text-[11.5px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
           >
-            <Export size={12} weight="regular" />
+            <Export size={13} weight="regular" />
             <span>{lang === "id" ? "Simpan Bukti" : "Save Report"}</span>
           </button>
         </div>
       </div>
 
-      {/* Dual-Trace Oscilloscope Canvas + Zero-Rerender Hover Readout */}
-      <div className="relative h-10 w-full rounded-md border border-white/[0.10] bg-[#12161d] overflow-hidden">
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerLeave}
-          className="w-full h-full block cursor-ew-resize"
-          aria-label={
-            lang === "id"
-              ? "Grafik garis waktu 15 menit yang bisa digeser ke kiri untuk memutar ulang riwayat"
-              : "15-minute timeline graph: drag left to rewind history"
-          }
-        />
-
-        <div
-          ref={hoverBadgeRef}
-          style={{ opacity: 0 }}
-          className="pointer-events-none absolute top-1 left-0 px-2 py-0.5 rounded-md bg-[#09090b]/95 border border-white/[0.15] text-[10px] metric-mono text-[#f4f4f5] whitespace-nowrap transition-opacity duration-75"
-        />
-      </div>
-
-      {/* Clear Time Axis Labels & Drag Hint */}
-      <div className="flex items-center justify-between text-[10px] text-[#7c8ca1]">
-        <span className="metric-mono">
+      {/* Rounded Interactive Scrubber Track */}
+      <div className="flex items-center gap-2.5">
+        <span className="hidden sm:inline text-[11px] metric-mono text-muted-safe shrink-0 whitespace-nowrap">
           {timeline.length > 0
             ? lang === "id"
               ? `-${formatDurationCompact(timeline.length)} lalu`
               : `-${formatDurationCompact(timeline.length)} ago`
             : "00:00"}
         </span>
-        <span className="hidden sm:inline text-[#94a3b8]">
-          {mode === "rewind"
-            ? lang === "id"
-              ? "Kamu sedang melihat rekaman masa lalu (perekaman latar belakang tetap berjalan)"
-              : "Inspecting historical snapshot (live recording continues in the background)"
-            : lang === "id"
-              ? "Klik atau geser grafik ke kiri untuk cek penyebab laptop ngelag tadi"
-              : "Click or drag left on the graph to check what caused an earlier lag spike"}
-        </span>
-        <span className="metric-mono text-[#06b6d4] font-medium">
-          {lang === "id" ? "SEKARANG (LIVE)" : "NOW (LIVE)"}
+
+        <div className="relative h-7 flex-1 rounded-xl border border-hairline overflow-hidden">
+          <canvas
+            ref={canvasRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerLeave}
+            className="w-full h-full block cursor-ew-resize"
+            aria-label={
+              lang === "id"
+                ? "Grafik garis waktu 15 menit yang bisa digeser ke kiri untuk memutar ulang riwayat"
+                : "15-minute timeline graph: drag left to rewind history"
+            }
+          />
+
+          <div
+            ref={hoverBadgeRef}
+            style={{ opacity: 0 }}
+            className="pointer-events-none absolute top-0.5 left-0 px-2.5 py-0.5 rounded-xl surface-panel text-[11px] metric-mono font-medium text-ink whitespace-nowrap transition-opacity duration-75"
+          />
+        </div>
+
+        <span className="hidden sm:inline text-[11px] metric-mono text-accent-safe font-semibold shrink-0 whitespace-nowrap">
+          {lang === "id" ? "SEKARANG" : "LIVE"}
         </span>
       </div>
     </footer>

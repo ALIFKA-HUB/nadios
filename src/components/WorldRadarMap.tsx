@@ -11,6 +11,7 @@ import {
   formatHumanFlowStory,
   friendlyCountryName,
   type UiLanguage,
+  type UiTheme,
 } from "../utils/friendlyLabels";
 
 interface WorldRadarMapProps {
@@ -19,6 +20,8 @@ interface WorldRadarMapProps {
   onSelectPid: (pid: number) => void;
   captureMode?: CaptureMode;
   lang?: UiLanguage;
+  theme?: UiTheme;
+  embedded?: boolean;
 }
 
 const ORIGIN_LAT = -6.2088;
@@ -72,9 +75,12 @@ export function WorldRadarMap({
   onSelectPid,
   captureMode = "rawSocketActive",
   lang = "id",
+  theme = "light",
+  embedded = false,
 }: WorldRadarMapProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [ox, oy] = projectCoords(ORIGIN_LAT, ORIGIN_LON);
+  const isLight = theme === "light";
 
   const { publicArcs, lanCount, countryCount } = useMemo(() => {
     let lan = 0;
@@ -142,266 +148,294 @@ export function WorldRadarMap({
     return publicArcs[0] ?? null;
   }, [hoveredKey, publicArcs, selectedPid]);
 
+  const graticuleColor = isLight
+    ? "rgba(15, 23, 42, 0.06)"
+    : "rgba(255, 255, 255, 0.05)";
+  const continentFill = isLight ? "#d7e3ef" : "#172234";
+  const continentStroke = isLight
+    ? "rgba(15, 23, 42, 0.16)"
+    : "rgba(255, 255, 255, 0.14)";
+  const labelPrimary = isLight ? "#0f172a" : "#f4f4f5";
+  const labelSecondary = isLight ? "#1e293b" : "#cbd5e1";
+  const labelHalo = isLight ? "#eaf1f8" : "#0d131f";
+
   return (
-    <section className="relative h-full bg-[#09090b] flex flex-col justify-between overflow-hidden">
+    <section
+      className={`relative h-full flex flex-col justify-between overflow-hidden ${
+        embedded ? "" : "rounded-2xl surface-panel"
+      }`}
+    >
       {/* Friendly Header Strip */}
-      <div className="px-3.5 py-2 border-b border-white/[0.08] surface-panel flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <GlobeHemisphereEast
-            size={16}
-            weight="regular"
-            className="text-[#06b6d4] shrink-0"
-          />
-          <h2 className="text-[13px] font-semibold tracking-tight text-[#f4f4f5] truncate">
-            {lang === "id"
-              ? "Peta Koneksi Internet Langsung"
-              : "Live Internet Connection Map"}
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-3 text-[11px] text-[#94a3b8] shrink-0">
-          <span className="hidden sm:inline-flex items-center gap-1.5">
-            <span className="w-3 border-t-2 border-dashed border-[#06b6d4] inline-block" />
-            <span>{lang === "id" ? "Wajar" : "Normal"}</span>
-          </span>
-          <span className="hidden sm:inline-flex items-center gap-1.5">
-            <span className="w-3 border-t-2 border-dashed border-[#f43f5e] inline-block" />
-            <span>{lang === "id" ? "Perlu Dicek" : "Suspicious"}</span>
-          </span>
-          <span className="metric-mono text-[#f4f4f5] bg-[#161b22] border border-white/[0.10] rounded-full px-2 py-0.5 text-[10px]">
-            {lang === "id"
-              ? `${countryCount} negara`
-              : `${countryCount} countries`}
-          </span>
-        </div>
-      </div>
-
-      {/* Equirectangular SVG Radar */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2 py-1">
-        <svg
-          viewBox="56 18 676 326"
-          className="w-full h-full max-h-full"
-          role="img"
-          aria-label={
-            lang === "id"
-              ? "Peta dunia tujuan koneksi internet aplikasi"
-              : "World map of active outbound application connections"
-          }
-        >
-          {/* Coordinate graticule */}
-          {[95, 190, 285].map((y) => (
-            <line
-              key={`lat-${y}`}
-              x1={56}
-              y1={y}
-              x2={732}
-              y2={y}
-              stroke="rgba(255,255,255,0.04)"
-              strokeDasharray="2 4"
-            />
-          ))}
-          {[160, 320, 480, 640].map((x) => (
-            <line
-              key={`lon-${x}`}
-              x1={x}
-              y1={18}
-              x2={x}
-              y2={344}
-              stroke="rgba(255,255,255,0.04)"
-              strokeDasharray="2 4"
-            />
-          ))}
-
-          {/* Continents */}
-          {CONTINENT_PATHS.map((d, i) => (
-            <path
-              key={i}
-              d={d}
-              fill="#0f1216"
-              stroke="rgba(255,255,255,0.13)"
-              strokeWidth="1.1"
-              strokeLinejoin="round"
-            />
-          ))}
-
-          {/* Outbound Bezier Traffic Arcs */}
-          {publicArcs.map((arc, index) => {
-            const [tx, ty] = projectCoords(arc.lat, arc.lon);
-            const mx = (ox + tx) / 2;
-            const dist = Math.hypot(tx - ox, ty - oy);
-            const my =
-              Math.min(oy, ty) - Math.min(90, Math.max(24, dist * 0.24));
-            const isSelected =
-              selectedPid === arc.pid || hoveredKey === arc.key;
-            const strokeColor = arc.isFlagged ? "#f43f5e" : "#06b6d4";
-            const width =
-              arc.rate > 500_000 ? 2.5 : arc.rate > 50_000 ? 1.8 : 1.35;
-            const dPath = `M ${ox} ${oy} Q ${mx} ${my} ${tx} ${ty}`;
-            const labelText =
-              isSelected || index < 4
-                ? friendlyCountryName(arc.countryCode, lang)
-                : arc.countryCode;
-
-            const nearOrigin =
-              Math.abs(tx - ox) < 44 && Math.abs(ty - oy) < 30;
-            const nearEastEdge = tx > 672;
-            const labelX = nearEastEdge ? tx - 10 : tx + 10;
-            const labelY = nearOrigin ? ty - 7 : ty + 4;
-            const labelAnchor = nearEastEdge ? "end" : "start";
-
-            return (
-              <g
-                key={arc.key}
-                onClick={() => onSelectPid(arc.pid)}
-                onMouseEnter={() => setHoveredKey(arc.key)}
-                onMouseLeave={() =>
-                  setHoveredKey((prev) => (prev === arc.key ? null : prev))
-                }
-                className="cursor-pointer"
-              >
-                {/* Wide transparent hit target so thin arcs are easy to click */}
-                <path
-                  d={dPath}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth="14"
-                />
-                <path
-                  d={dPath}
-                  fill="none"
-                  stroke={strokeColor}
-                  strokeOpacity={isSelected ? 0.98 : 0.64}
-                  strokeWidth={isSelected ? width + 0.9 : width}
-                  strokeDasharray="6 4"
-                  className="radar-flow-arc"
-                />
-                <circle
-                  cx={tx}
-                  cy={ty}
-                  r={isSelected ? 5.2 : 3.8}
-                  fill={strokeColor}
-                  fillOpacity={0.95}
-                />
-                <circle
-                  cx={tx}
-                  cy={ty}
-                  r={isSelected ? 9.5 : 6.8}
-                  fill="none"
-                  stroke={strokeColor}
-                  strokeOpacity={isSelected ? 0.55 : 0.32}
-                  strokeWidth="1.1"
-                />
-                <text
-                  x={labelX}
-                  y={labelY}
-                  textAnchor={labelAnchor}
-                  fill={isSelected ? "#f4f4f5" : "#cbd5e1"}
-                  fontSize={isSelected ? "12.5" : "11.5"}
-                  fontWeight={isSelected ? "600" : "500"}
-                  fontFamily="Geist Sans, sans-serif"
-                  paintOrder="stroke"
-                  stroke="#09090b"
-                  strokeWidth="3.2"
-                  strokeLinejoin="round"
-                >
-                  {labelText}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Origin Host Marker (Your PC - placed below-left to never collide with SG) */}
-          <g>
-            <circle cx={ox} cy={oy} r="4.6" fill="#f4f4f5" />
-            <circle
-              cx={ox}
-              cy={oy}
-              r="9"
-              fill="none"
-              stroke="#06b6d4"
-              strokeOpacity="0.8"
-              strokeWidth="1.3"
-            />
-            <text
-              x={ox - 11}
-              y={oy + 13}
-              textAnchor="end"
-              fill="#f4f4f5"
-              fontSize="12"
-              fontWeight="600"
-              fontFamily="Geist Sans, sans-serif"
-              paintOrder="stroke"
-              stroke="#09090b"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            >
-              {lang === "id" ? "Laptop Kamu" : "Your PC"}
-            </text>
-          </g>
-        </svg>
-
-        {/* Empty External Traffic Reassurance Overlay */}
-        {publicArcs.length === 0 && (
-          <div className="absolute bottom-2.5 left-3 right-3 sm:right-auto sm:max-w-xs rounded-md bg-[#0f1216]/95 border border-white/[0.10] px-3 py-2 flex items-center gap-2 text-[11px] text-[#94a3b8]">
-            <ShieldCheck
-              size={15}
+      {!embedded && (
+        <div className="px-4 py-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <GlobeHemisphereEast
+              size={17}
               weight="regular"
-              className="text-[#06b6d4] shrink-0"
+              className="text-accent-safe shrink-0"
             />
-            <span>
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink truncate">
               {lang === "id"
-                ? `Hening: tidak ada aplikasi yang terhubung ke luar negeri saat ini (${lanCount} koneksi lokal).`
-                : `Quiet: no external internet connections right now (${lanCount} local links).`}
+                ? "Peta Koneksi Internet Langsung"
+                : "Live Internet Connection Map"}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3 text-[12px] text-body shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1.5">
+              <span className="w-3 border-t-2 border-dashed border-[#06b6d4] inline-block" />
+              <span>{lang === "id" ? "Wajar" : "Normal"}</span>
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5">
+              <span className="w-3 border-t-2 border-dashed border-[#f43f5e] inline-block" />
+              <span>{lang === "id" ? "Perlu Dicek" : "Suspicious"}</span>
+            </span>
+            <span className="metric-mono badge-accent rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+              {lang === "id"
+                ? `${countryCount} negara`
+                : `${countryCount} countries`}
             </span>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Hovered Arc Floating Card */}
-        {hoveredKey && focusedArc && (
-          <div className="pointer-events-none absolute top-2 left-2.5 max-w-xs rounded-md bg-[#0f1216]/95 border border-[#06b6d4]/40 px-3 py-2 space-y-0.5 text-[11px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-semibold text-[#f4f4f5]">
-                {describeProcess(focusedArc.processName, false, lang).displayName}
+      {/* Cartographic SVG Map Stage */}
+      <div className="relative flex-1 min-h-0 flex items-center justify-center p-2.5">
+        <div
+          className={`relative w-full h-full rounded-xl border border-hairline flex items-center justify-center overflow-hidden ${
+            isLight ? "bg-[#eaf1f8]" : "bg-[#0d131f]"
+          }`}
+        >
+          <svg
+            viewBox="56 18 676 326"
+            className="w-full h-full max-h-full"
+            role="img"
+            aria-label={
+              lang === "id"
+                ? "Peta dunia tujuan koneksi internet aplikasi"
+                : "World map of active outbound application connections"
+            }
+          >
+            {/* Coordinate graticule */}
+            {[95, 190, 285].map((y) => (
+              <line
+                key={`lat-${y}`}
+                x1={56}
+                y1={y}
+                x2={732}
+                y2={y}
+                stroke={graticuleColor}
+                strokeDasharray="2 4"
+              />
+            ))}
+            {[160, 320, 480, 640].map((x) => (
+              <line
+                key={`lon-${x}`}
+                x1={x}
+                y1={18}
+                x2={x}
+                y2={344}
+                stroke={graticuleColor}
+                strokeDasharray="2 4"
+              />
+            ))}
+
+            {/* Continents */}
+            {CONTINENT_PATHS.map((d, i) => (
+              <path
+                key={i}
+                d={d}
+                fill={continentFill}
+                stroke={continentStroke}
+                strokeWidth="1.15"
+                strokeLinejoin="round"
+              />
+            ))}
+
+            {/* Outbound Bezier Traffic Arcs */}
+            {publicArcs.map((arc, index) => {
+              const [tx, ty] = projectCoords(arc.lat, arc.lon);
+              const mx = (ox + tx) / 2;
+              const dist = Math.hypot(tx - ox, ty - oy);
+              const my =
+                Math.min(oy, ty) - Math.min(90, Math.max(24, dist * 0.24));
+              const isSelected =
+                selectedPid === arc.pid || hoveredKey === arc.key;
+              const strokeColor = arc.isFlagged
+                ? isLight
+                  ? "#e11d48"
+                  : "#f43f5e"
+                : isLight
+                  ? "#0891b2"
+                  : "#06b6d4";
+              const width =
+                arc.rate > 500_000 ? 2.6 : arc.rate > 50_000 ? 1.95 : 1.5;
+              const dPath = `M ${ox} ${oy} Q ${mx} ${my} ${tx} ${ty}`;
+              const labelText =
+                isSelected || index < 4
+                  ? friendlyCountryName(arc.countryCode, lang)
+                  : arc.countryCode;
+
+              const nearOrigin =
+                Math.abs(tx - ox) < 44 && Math.abs(ty - oy) < 30;
+              const nearEastEdge = tx > 672;
+              const labelX = nearEastEdge ? tx - 10 : tx + 10;
+              const labelY = nearOrigin ? ty - 7 : ty + 4;
+              const labelAnchor = nearEastEdge ? "end" : "start";
+
+              return (
+                <g
+                  key={arc.key}
+                  onClick={() => onSelectPid(arc.pid)}
+                  onMouseEnter={() => setHoveredKey(arc.key)}
+                  onMouseLeave={() =>
+                    setHoveredKey((prev) => (prev === arc.key ? null : prev))
+                  }
+                  className="cursor-pointer"
+                >
+                  <path
+                    d={dPath}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth="14"
+                  />
+                  <path
+                    d={dPath}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeOpacity={isSelected ? 0.98 : 0.72}
+                    strokeWidth={isSelected ? width + 0.9 : width}
+                    strokeDasharray="6 4"
+                    className="radar-flow-arc"
+                  />
+                  <circle
+                    cx={tx}
+                    cy={ty}
+                    r={isSelected ? 5.4 : 4.1}
+                    fill={strokeColor}
+                    fillOpacity={0.96}
+                  />
+                  <circle
+                    cx={tx}
+                    cy={ty}
+                    r={isSelected ? 9.8 : 7}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeOpacity={isSelected ? 0.55 : 0.34}
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={labelX}
+                    y={labelY}
+                    textAnchor={labelAnchor}
+                    fill={isSelected ? labelPrimary : labelSecondary}
+                    fontSize={isSelected ? "12.5" : "11.5"}
+                    fontWeight={isSelected ? "600" : "500"}
+                    fontFamily="Geist Sans, sans-serif"
+                    paintOrder="stroke"
+                    stroke={labelHalo}
+                    strokeWidth="3.5"
+                    strokeLinejoin="round"
+                  >
+                    {labelText}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Origin Host Marker (Your PC) */}
+            <g>
+              <circle cx={ox} cy={oy} r="4.8" fill={labelPrimary} />
+              <circle
+                cx={ox}
+                cy={oy}
+                r="9.2"
+                fill="none"
+                stroke={isLight ? "#0891b2" : "#06b6d4"}
+                strokeOpacity="0.85"
+                strokeWidth="1.4"
+              />
+              <text
+                x={ox - 11}
+                y={oy + 13}
+                textAnchor="end"
+                fill={labelPrimary}
+                fontSize="12"
+                fontWeight="600"
+                fontFamily="Geist Sans, sans-serif"
+                paintOrder="stroke"
+                stroke={labelHalo}
+                strokeWidth="3.8"
+                strokeLinejoin="round"
+              >
+                {lang === "id" ? "Laptop Kamu" : "Your PC"}
+              </text>
+            </g>
+          </svg>
+
+          {/* Empty External Traffic Reassurance Overlay */}
+          {publicArcs.length === 0 && (
+            <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xs rounded-xl surface-panel px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] text-body">
+              <ShieldCheck
+                size={16}
+                weight="regular"
+                className="text-accent-safe shrink-0"
+              />
+              <span>
+                {lang === "id"
+                  ? `Hening: tidak ada aplikasi yang terhubung ke luar negeri saat ini (${lanCount} koneksi lokal).`
+                  : `Quiet: no external internet connections right now (${lanCount} local links).`}
               </span>
-              <span className="metric-mono text-[#06b6d4]">
-                {focusedArc.rate > 0
-                  ? formatBytesPerSec(focusedArc.rate)
-                  : lang === "id"
-                    ? "Aktif"
-                    : "Active"}
-              </span>
             </div>
-            <div className="text-[#94a3b8] truncate">
-              {friendlyCountryName(focusedArc.countryCode, lang)}:{" "}
-              <span className="metric-mono">{focusedArc.domainOrIp}</span>
+          )}
+
+          {/* Hovered Arc Floating Card */}
+          {hoveredKey && focusedArc && (
+            <div className="pointer-events-none absolute top-2.5 left-2.5 max-w-xs rounded-xl surface-panel px-3.5 py-2.5 space-y-0.5 text-[12px]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-semibold text-ink">
+                  {describeProcess(focusedArc.processName, false, lang).displayName}
+                </span>
+                <span className="metric-mono text-accent-safe font-semibold">
+                  {focusedArc.rate > 0
+                    ? formatBytesPerSec(focusedArc.rate)
+                    : lang === "id"
+                      ? "Aktif"
+                      : "Active"}
+                </span>
+              </div>
+              <div className="text-body truncate">
+                {friendlyCountryName(focusedArc.countryCode, lang)}:{" "}
+                <span className="metric-mono">{focusedArc.domainOrIp}</span>
+              </div>
+              <div className="text-[11px] text-muted-safe">
+                {lang === "id"
+                  ? "Klik garis ini untuk membuka detail aplikasi"
+                  : "Click this arc to inspect the application"}
+              </div>
             </div>
-            <div className="text-[10px] text-[#7c8ca1]">
-              {lang === "id"
-                ? "Klik garis ini untuk melihat detail lengkap aplikasi"
-                : "Click this arc to inspect the application"}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Live Human-Readable Story Bar + Quick App Chips (Single-line on desktop) */}
-      <div className="px-3.5 py-1.5 border-t border-white/[0.08] surface-panel flex items-center justify-between gap-2 text-[12px] shrink-0 min-w-0">
+      {/* Live Human-Readable Story Bar */}
+      <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between gap-2 text-[12.5px] shrink-0 min-w-0">
         {focusedArc ? (
           <button
             type="button"
             onClick={() => onSelectPid(focusedArc.pid)}
-            className="flex items-center gap-1.5 text-left flex-1 min-w-0 rounded-md cursor-pointer hover:text-[#06b6d4] transition-colors"
+            className="flex items-center gap-2 text-left flex-1 min-w-0 rounded-xl cursor-pointer hover:text-accent-safe transition-colors"
           >
             <ArrowUpRight
-              size={14}
+              size={15}
               weight="regular"
               className={
                 focusedArc.isFlagged
-                  ? "text-[#f43f5e] shrink-0"
-                  : "text-[#06b6d4] shrink-0"
+                  ? "text-danger-safe shrink-0"
+                  : "text-accent-safe shrink-0"
               }
             />
-            <span className="text-[#f4f4f5] truncate">
+            <span className="text-ink font-medium truncate">
               {formatHumanFlowStory(
                 {
                   processName: focusedArc.processName,
@@ -418,48 +452,25 @@ export function WorldRadarMap({
             </span>
           </button>
         ) : (
-          <span className="text-[#94a3b8] text-[11px] truncate">
+          <span className="text-body text-[12px] truncate">
             {lang === "id"
               ? "Menunggu aplikasi membuka koneksi internet luar..."
               : "Waiting for an app to open an external internet connection..."}
           </span>
         )}
 
-        {publicArcs.length > 1 ? (
-          <div className="hidden 2xl:flex items-center gap-1 shrink-0">
-            {publicArcs.slice(0, 2).map((arc) => {
-              const proc = describeProcess(arc.processName, false, lang);
-              const active = focusedArc?.key === arc.key;
-              return (
-                <button
-                  key={arc.key}
-                  type="button"
-                  onClick={() => onSelectPid(arc.pid)}
-                  className={`h-6 px-2 rounded-md text-[10px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
-                    active
-                      ? "bg-[#06b6d4]/15 text-[#06b6d4] border border-[#06b6d4]/45"
-                      : "bg-[#161b22] text-[#94a3b8] hover:text-[#f4f4f5] border border-white/[0.10]"
-                  }`}
-                >
-                  {proc.displayName} ({arc.countryCode})
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <span
-            className="text-[10px] metric-mono text-[#7c8ca1] shrink-0 whitespace-nowrap"
-            title={
-              lang === "id"
-                ? `${lanCount} koneksi lokal di dalam Wi-Fi rumah disaring agar peta tetap bersih`
-                : `${lanCount} local LAN sockets filtered out for clarity`
-            }
-          >
-            {lang === "id"
-              ? `${lanCount} lokal disaring`
-              : `${lanCount} LAN filtered`}
-          </span>
-        )}
+        <span
+          className="text-[11px] metric-mono text-muted-safe shrink-0 whitespace-nowrap"
+          title={
+            lang === "id"
+              ? `${lanCount} koneksi lokal di dalam Wi-Fi rumah disaring agar peta tetap bersih`
+              : `${lanCount} local LAN sockets filtered out for clarity`
+          }
+        >
+          {lang === "id"
+            ? `${lanCount} lokal disaring`
+            : `${lanCount} LAN filtered`}
+        </span>
       </div>
     </section>
   );

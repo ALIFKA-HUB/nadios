@@ -13,6 +13,7 @@ import {
   friendlyProtocolInfo,
   type DetailMode,
   type UiLanguage,
+  type UiTheme,
 } from "../utils/friendlyLabels";
 import { HairlineSeismograph } from "./HairlineSeismograph";
 
@@ -25,15 +26,18 @@ interface ProtocolAnomalyPanelProps {
   onElevate?: () => void;
   lang?: UiLanguage;
   detailMode?: DetailMode;
+  theme?: UiTheme;
+  embedded?: boolean;
+  compactSeismograph?: boolean;
 }
 
 const PROTOCOL_BAR_COLORS: Record<string, string> = {
   https: "#06b6d4",
-  quic: "#38bdf8",
-  dns: "#94a3b8",
+  quic: "#0284c7",
+  dns: "#475569",
   http: "#f59e0b",
-  ssh: "#22d3ee",
-  ntp: "#7c8ca1",
+  ssh: "#0891b2",
+  ntp: "#94a3b8",
   rawTcp: "#f43f5e",
   rawUdp: "#fb7185",
 };
@@ -47,40 +51,51 @@ export function ProtocolAnomalyPanel({
   onElevate,
   lang = "id",
   detailMode = "simple",
+  theme = "light",
+  embedded = false,
+  compactSeismograph = true,
 }: ProtocolAnomalyPanelProps) {
   return (
-    <section className="h-full surface-panel border-l border-white/[0.08] flex flex-col min-h-0">
+    <section
+      className={`h-full flex flex-col min-h-0 overflow-hidden ${
+        embedded ? "" : "rounded-2xl surface-panel"
+      }`}
+    >
       {/* Header */}
-      <div className="px-3.5 py-2 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <Pulse size={16} weight="regular" className="text-[#06b6d4] shrink-0" />
-          <h2 className="text-[13px] font-semibold tracking-tight text-[#f4f4f5] truncate">
-            {lang === "id"
-              ? "Radar Keamanan & Jenis Koneksi"
-              : "Security Radar & Traffic Types"}
-          </h2>
-        </div>
+      {!embedded && (
+        <div className="px-4 py-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Pulse
+              size={17}
+              weight="regular"
+              className="text-accent-safe shrink-0"
+            />
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink truncate">
+              {lang === "id"
+                ? "Radar Keamanan & Jenis Koneksi"
+                : "Security Radar & Traffic Types"}
+            </h2>
+          </div>
 
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium metric-mono shrink-0 ${
-            alerts.length > 0
-              ? "bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45"
-              : "bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/35"
-          }`}
-        >
-          {alerts.length > 0
-            ? lang === "id"
-              ? `${alerts.length} Peringatan`
-              : `${alerts.length} Alerts`
-            : lang === "id"
-              ? "Aman Terkendali"
-              : "All Clear"}
-        </span>
-      </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono shrink-0 ${
+              alerts.length > 0 ? "badge-danger" : "badge-accent"
+            }`}
+          >
+            {alerts.length > 0
+              ? lang === "id"
+                ? `${alerts.length} Peringatan`
+                : `${alerts.length} Alerts`
+              : lang === "id"
+                ? "Aman Terkendali"
+                : "All Clear"}
+          </span>
+        </div>
+      )}
 
       {/* Friendly Traffic Share Breakdown */}
-      <div className="px-3.5 py-1.5 border-b border-white/[0.08] shrink-0">
-        <div className="h-2 w-full rounded-full bg-[#09090b] flex overflow-hidden border border-white/[0.06]">
+      <div className="px-4 py-2.5 border-b border-hairline shrink-0">
+        <div className="h-2.5 w-full rounded-full surface-subtle flex overflow-hidden">
           {protocolTotals.length > 0 ? (
             protocolTotals.map((item) => {
               const info = friendlyProtocolInfo(item.protocol, lang);
@@ -90,20 +105,20 @@ export function ProtocolAnomalyPanel({
                   style={{
                     width: `${Math.max(item.percent, 2)}%`,
                     backgroundColor:
-                      PROTOCOL_BAR_COLORS[item.protocol] ?? "#7c8ca1",
+                      PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
                   }}
                   title={`${info.friendlyLabel}: ${item.percent.toFixed(1)}% - ${info.explanation}`}
                 />
               );
             })
           ) : (
-            <div className="w-full bg-[#161b22]" />
+            <div className="w-full surface-elevated" />
           )}
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px]">
           {protocolTotals.length === 0 ? (
-            <span className="text-[#7c8ca1]">
+            <span className="text-muted-safe">
               {lang === "id"
                 ? "Menghitung komposisi jenis lalu lintas internet..."
                 : "Measuring active traffic composition..."}
@@ -118,16 +133,18 @@ export function ProtocolAnomalyPanel({
                   title={info.explanation}
                 >
                   <span
-                    className="inline-block w-2 h-2 rounded-full shrink-0"
+                    className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                     style={{
                       backgroundColor:
-                        PROTOCOL_BAR_COLORS[item.protocol] ?? "#7c8ca1",
+                        PROTOCOL_BAR_COLORS[item.protocol] ?? "#475569",
                     }}
                   />
-                  <span className="text-[#94a3b8]">
-                    {detailMode === "simple" ? info.friendlyLabel : info.shortLabel}
+                  <span className="text-body">
+                    {detailMode === "simple"
+                      ? info.friendlyLabel
+                      : info.shortLabel}
                   </span>
-                  <span className="metric-mono text-[#f4f4f5] font-medium">
+                  <span className="metric-mono text-ink font-semibold">
                     {item.percent.toFixed(0)}%
                   </span>
                 </div>
@@ -138,33 +155,43 @@ export function ProtocolAnomalyPanel({
       </div>
 
       {/* Body: Calm All-Clear + Hairline Instrument OR Plain-Language Alert Cards */}
-      <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll">
+      <div
+        className={`flex-1 min-h-0 ${
+          alerts.length === 0
+            ? "flex flex-col overflow-hidden"
+            : "overflow-y-auto cockpit-scroll"
+        }`}
+      >
         {alerts.length === 0 ? (
-          <div className="h-full flex flex-col justify-between px-2.5 py-2 gap-1.5 min-h-0">
-            <div className="rounded-md bg-[#09090b] border border-white/[0.08] px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex-1 flex flex-col justify-between p-3 gap-2.5 min-h-0">
+            <div className="rounded-xl surface-subtle px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck
-                  size={15}
+                  size={17}
                   weight="regular"
-                  className="text-[#06b6d4] shrink-0"
+                  className="text-accent-safe shrink-0"
                 />
-                <span className="text-[11px] font-medium text-[#f4f4f5] truncate">
+                <span className="text-[12.5px] font-medium text-ink truncate">
                   {lang === "id"
                     ? "Tidak ada aktivitas mencurigakan"
                     : "No suspicious behavior detected"}
                 </span>
               </div>
-              <span className="metric-mono text-[10px] text-[#06b6d4] shrink-0 whitespace-nowrap">
-                {lang === "id" ? "GESER SENSOR" : "MOVE POINTER"}
-              </span>
+              {compactSeismograph && (
+                <span className="metric-mono text-[10.5px] text-accent-safe font-semibold shrink-0 whitespace-nowrap">
+                  {lang === "id" ? "GESER SENSOR" : "MOVE POINTER"}
+                </span>
+              )}
             </div>
 
-            <div className="flex-1 min-h-0">
-              <HairlineSeismograph compact />
-            </div>
+            {compactSeismograph && (
+              <div className="flex-1 min-h-[200px]">
+                <HairlineSeismograph compact theme={theme} />
+              </div>
+            )}
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.08]">
+          <div className="p-3.5 space-y-2.5">
             {alerts.map((alert) => {
               const copy = friendlyAlertCopy(alert, lang);
               const procMeta = describeProcess(alert.processName, false, lang);
@@ -173,46 +200,42 @@ export function ProtocolAnomalyPanel({
               return (
                 <div
                   key={alert.id}
-                  className="p-3 bg-[#161b22]/55 hover:bg-[#161b22] transition-colors space-y-2"
+                  className="p-3.5 rounded-xl badge-danger space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <WarningOctagon
-                        size={16}
+                        size={18}
                         weight="regular"
-                        className={
-                          alert.severity === "critical"
-                            ? "text-[#f43f5e] shrink-0 mt-0.5"
-                            : "text-[#f59e0b] shrink-0 mt-0.5"
-                        }
+                        className="text-danger-safe shrink-0 mt-0.5"
                       />
                       <div className="min-w-0">
-                        <div className="text-[12px] font-semibold text-[#f4f4f5] leading-snug">
+                        <div className="text-[13.5px] font-semibold text-ink leading-snug">
                           {copy.headline}
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[#94a3b8] leading-relaxed">
+                        <p className="mt-1 text-[12px] text-body leading-relaxed">
                           {copy.whyFlagged}
                         </p>
                       </div>
                     </div>
 
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap shrink-0 ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
                         alert.severity === "critical"
-                          ? "bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45"
-                          : "bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/45"
+                          ? "badge-danger"
+                          : "badge-warn"
                       }`}
                     >
                       {copy.severityLabel}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-[#f4f4f5]/90 bg-[#09090b] border border-white/[0.08] rounded-md px-2.5 py-1.5">
+                  <p className="text-[12px] text-ink surface-panel rounded-xl px-3 py-2">
                     {copy.recommendation}
                   </p>
 
                   {detailMode === "technical" && (
-                    <div className="text-[10px] metric-mono text-[#7c8ca1]">
+                    <div className="text-[11px] metric-mono text-muted-safe">
                       PID {alert.pid} | {alert.detail}
                     </div>
                   )}
@@ -221,9 +244,9 @@ export function ProtocolAnomalyPanel({
                     <button
                       type="button"
                       onClick={() => onInspectPid(alert.pid)}
-                      className="h-7 px-2.5 rounded-md bg-[#09090b] border border-white/[0.14] text-[11px] font-medium text-[#f4f4f5] hover:border-[#06b6d4]/55 inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                      className="h-8 px-3 rounded-xl surface-panel text-[12px] font-medium text-ink hover:border-[#06b6d4] inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98] whitespace-nowrap"
                     >
-                      <MagnifyingGlass size={12} weight="regular" />
+                      <MagnifyingGlass size={13} weight="regular" />
                       <span>
                         {lang === "id" ? "Periksa Aplikasi" : "Inspect App"}
                       </span>
@@ -235,9 +258,9 @@ export function ProtocolAnomalyPanel({
                           onClick={() =>
                             onQuarantine(alert.exePath, alert.processName)
                           }
-                          className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                          className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
                         >
-                          <ShieldSlash size={13} weight="regular" />
+                          <ShieldSlash size={14} weight="regular" />
                           <span>
                             {lang === "id"
                               ? "Blokir Internet"
@@ -249,9 +272,9 @@ export function ProtocolAnomalyPanel({
                           <button
                             type="button"
                             onClick={onElevate}
-                            className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                            className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
                           >
-                            <ArrowsOutSimple size={12} weight="regular" />
+                            <ArrowsOutSimple size={13} weight="regular" />
                             <span>
                               {lang === "id" ? "Mode Admin" : "Admin Mode"}
                             </span>
