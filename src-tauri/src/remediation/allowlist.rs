@@ -49,3 +49,37 @@ pub fn is_protected_exe_path(exe_path: &str, process_name: &str) -> bool {
     }
     lower_path.contains(r"\windows\system32\") && PROTECTED_NAMES.contains(&base_name)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blocks_killing_windows_critical_processes_and_self() {
+        assert!(is_protected_process(0, "System Idle Process"));
+        assert!(is_protected_process(4, "System"));
+        assert!(is_protected_process(std::process::id(), "nadios.exe"));
+        assert!(is_protected_process(612, "csrss.exe"));
+        assert!(is_protected_process(880, "LSASS.EXE"));
+        assert!(is_protected_process(1240, "svchost.exe"));
+        assert!(is_protected_process(1500, "explorer.exe"));
+        assert!(!is_protected_process(4242, "updater_foreign.exe"));
+    }
+
+    #[test]
+    fn protects_critical_executable_paths() {
+        assert!(is_protected_exe_path(
+            r"C:\Windows\System32\svchost.exe",
+            "svchost.exe"
+        ));
+        assert!(is_protected_exe_path(
+            r"C:\Windows\explorer.exe",
+            "explorer.exe"
+        ));
+        assert!(!is_protected_exe_path(
+            r"C:\Users\Operator\Downloads\updater.exe",
+            "updater.exe"
+        ));
+    }
+}
+
