@@ -1,5 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import {
+  applySnapshotPrivacyMask,
+  formatActionError,
+} from "../hooks/useTelemetryEngine";
 import type { TelemetrySnapshot } from "../types/telemetry";
 import { FlightRecorderDock } from "./FlightRecorderDock";
 import { FlowInspectorDrawer } from "./FlowInspectorDrawer";
@@ -219,7 +223,51 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
         lang="id"
       />
     );
-    expect(quarantinedHtml).toContain("Izinkan Kembali Internetnya");
+    expect(quarantinedHtml).toContain("Buka Blokir");
+
+    // Standard-mode real app prompts Mode Admin instead of throwing raw ElevationRequired
+    const standardRealAppHtml = renderToStaticMarkup(
+      <FlowInspectorDrawer
+        selectedProcess={snap.processes[0]}
+        flows={snap.flows}
+        quarantines={[]}
+        activeTab="inspector"
+        onTabChange={noop}
+        onKillProcess={noop}
+        onQuarantine={noop}
+        onRemoveQuarantine={noop}
+        onClearAllQuarantines={noop}
+        isElevated={false}
+        onElevate={noop}
+        lang="id"
+      />
+    );
+    expect(standardRealAppHtml).toContain("Mode Admin");
+    expect(standardRealAppHtml).not.toContain(">Blokir Internet<");
+
+    // Standard-mode [SIM] process still allows direct safe Firewall practice
+    const standardSimHtml = renderToStaticMarkup(
+      <FlowInspectorDrawer
+        selectedProcess={{
+          ...snap.processes[0],
+          pid: 99420,
+          name: "[SIM] updater_telemetry.exe",
+          exePath: "C:\\ProgramData\\NadiOS\\sim\\updater_telemetry.exe",
+        }}
+        flows={[]}
+        quarantines={[]}
+        activeTab="inspector"
+        onTabChange={noop}
+        onKillProcess={noop}
+        onQuarantine={noop}
+        onRemoveQuarantine={noop}
+        onClearAllQuarantines={noop}
+        isElevated={false}
+        onElevate={noop}
+        lang="id"
+      />
+    );
+    expect(standardSimHtml).toContain("Blokir Internet");
   });
 
   it("renders WorldRadarMap, ProtocolAnomalyPanel, FlightRecorderDock, and OnboardingGuideModal cleanly across empty and active states", () => {
@@ -273,7 +321,7 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
       />
     );
     expect(alertPanelHtml).toContain("Web Aman (HTTPS)");
-    expect(alertPanelHtml).toContain("Blokir Internetnya");
+    expect(alertPanelHtml).toContain("Blokir Internet");
 
     const dockHtml = renderToStaticMarkup(
       <FlightRecorderDock
@@ -319,15 +367,12 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
         lang="id"
         headline="Google Chrome sedang terhubung ke Amerika Serikat"
         hasAlerts={false}
-        simulationActive={false}
         isElevated={false}
-        onToggleSimulation={noop}
-        onOpenGuide={noop}
-        onElevate={noop}
         onDismiss={noop}
       />
     );
-    expect(bannerHtml).toContain("Coba Simulasi Aman");
+    expect(bannerHtml).toContain("Ringkasan Langsung:");
+    expect(bannerHtml).toContain("Mode Standar aktif");
 
     const modalHtml = renderToStaticMarkup(
       <OnboardingGuideModal
@@ -339,5 +384,50 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
       />
     );
     expect(modalHtml).toContain("Cara Membaca NadiOS dalam 30 Detik");
+    expect(modalHtml).toContain("Simulasi Aman");
+  });
+
+  it("masks historical rewind snapshots and translates backend elevation errors into plain language", () => {
+    const snap = createMockSnapshot({
+      alerts: [
+        {
+          id: "a1",
+          seq: 42,
+          timestampMs: 1000,
+          pid: 4120,
+          processName: "chrome.exe",
+          exePath: "C:\\chrome.exe",
+          severity: "high",
+          kind: "uncommonPort",
+          title: "Port",
+          detail: "Connecting to 142.250.190.46:8443",
+          remoteAddr: "142.250.190.46",
+          remotePort: 8443,
+          countryCode: "US",
+        },
+      ],
+    });
+
+    const masked = applySnapshotPrivacyMask(snap, true);
+    expect(masked.privacyMaskEnabled).toBe(true);
+    expect(masked.flows[0].localAddr).toBe("192.xxx.xxx.10");
+    expect(masked.flows[0].remoteAddr).toBe("142.xxx.xxx.46");
+    expect(masked.alerts[0].remoteAddr).toBe("142.xxx.xxx.46");
+    expect(masked.alerts[0].detail).toContain("142.xxx.xxx.46");
+
+    const unmaskedAgain = applySnapshotPrivacyMask(snap, false);
+    expect(unmaskedAgain.privacyMaskEnabled).toBe(false);
+    expect(unmaskedAgain.flows[0].remoteAddr).toBe("142.250.190.46");
+
+    const idErr = formatActionError(
+      "ElevationRequired: Relaunch NadiOS as Administrator to create Windows Firewall rules",
+      "id"
+    );
+    expect(idErr.needsElevation).toBe(true);
+    expect(idErr.text).toContain("Mode Admin");
+
+    const enErr = formatActionError("OS error 5: Access is denied", "en");
+    expect(enErr.needsElevation).toBe(true);
+    expect(enErr.text).toContain("Admin Mode");
   });
 });

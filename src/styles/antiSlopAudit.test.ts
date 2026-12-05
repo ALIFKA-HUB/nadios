@@ -102,4 +102,41 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
       }
     }
   });
+
+  it("enforces WCAG AA >= 4.5:1 muted contrast, Shape Consistency Lock, and unified CTA labels", () => {
+    const uiSurfaces = Object.entries(srcFiles).filter(
+      ([filePath]) => !filePath.endsWith(".test.ts") && !filePath.endsWith(".test.tsx")
+    );
+
+    const arbitraryRadiusPattern = /\brounded-\[(?:2|3|4|5)px\]\b/;
+    const bannedConflictingLabels = [
+      "Simulasi Uji",
+      "Coba Simulasi Aman",
+      "Uji Detektor",
+      "Praktikkan dengan Simulasi Aman",
+      "Buka Detail Admin",
+      "Kembali ke Live Sekarang",
+      "Blokir Internetnya",
+      "Izinkan Kembali Internetnya",
+    ];
+
+    for (const [filePath, code] of uiSurfaces) {
+      expect(
+        code.toLowerCase().includes("#64748b"),
+        `Sub-4.5:1 contrast color #64748b forbidden in ${filePath}; use #7c8ca1`
+      ).toBe(false);
+
+      expect(
+        arbitraryRadiusPattern.test(code),
+        `Arbitrary border-radius forbidden by Shape Consistency Lock in ${filePath}`
+      ).toBe(false);
+
+      for (const badLabel of bannedConflictingLabels) {
+        expect(
+          code.includes(badLabel),
+          `Conflicting duplicate CTA label "${badLabel}" forbidden in ${filePath}`
+        ).toBe(false);
+      }
+    }
+  });
 });
