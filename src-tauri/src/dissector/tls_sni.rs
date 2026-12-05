@@ -90,3 +90,71 @@ pub fn extract_tls_sni(payload: &[u8]) -> Option<String> {
 
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build_client_hello(sni: &[u8]) -> Vec<u8> {
+        let server_name_entry_len = 1 + 2 + sni.len();
+        let server_name_list_len = server_name_entry_len;
+        let sni_ext_data_len = 2 + server_name_list_len;
+        let padding_ext_len = 4 + 2; // dummy extension 0x0015 before SNI
+        let extensions_total_len = padding_ext_len + 4 + sni_ext_data_len;
+
+        let mut hello_body = Vec::new();
+        hello_body.extend_from_slice(&[0x03, 0x03]); // TLS 1.2 legacy version
+        hello_body.extend_from_slice(&[0xAA; 32]); // Random
+        hello_body.push(4); // Session ID len (TLS 1.3 compatibility middlebox ID)
+        hello_body.extend_from_slice(&[1, 2, 3, 4]);
+        hello_body.extend_from_slice(&[0x00, 0x04, 0x13, 0x01, 0x13, 0x02]); // Cipher suites
+        hello_body.extend_from_slice(&[0x01, 0x00]); // Compression methods
+        hello_body.extend_from_slice(&(extensions_total_len as u16).to_be_bytes());
+        // Extension 1: dummy supported_groups-like skip test
+        hello_body.extend_from_slice(&[0x00, 0x0A, 0x00, 0x02, 0x00, 0x1D]);
+        // Extension 2: SNI (0x0000)
+        hello_body.extend_from_slice(&[0x00, 0x00]);
+        hello_body.extend_from_slice(&(sni_ext_data_len as u16).to_be_bytes());
+        hello_body.extend_from_slice(&(server_name_list_len as u16).to_be_bytes());
+        hello_body.push(0x00); // host_name
+        hello_body.extend_from_slice(&(sni.len() as u16).to_be_bytes());
+        hello_body.extend_from_slice(sni);
+
+        let body_len = hello_body.len();
+        let mut hs = Vec::new();
+        hs.push(0x01); // ClientHello
+        hs.push(((body_len >> 16) & 0xFF) as u8);
+        hs.push(((body_len >> 8) & 0xFF) as u8);
+        hs.push((body_len & 0xFF) as u8);
+        hs.extend_from_slice(&hello_body);
+
+        let mut record = Vec::new();
+        record.push(0x16); // Handshake
+        record.extend_from_slice(&[0x03, 0x01]);
+        record.extend_from_slice(&(hs.len() as u16).to_be_bytes());
+        record.extend_from_slice(&hs);
+        record
+    }
+
+    #[test]
+    fn extracts_tls_sni_from_client_hello_and_normalizes_case() {
+        let pkt = build_client_hello(b"Gateway.Discord.GG");
+        assert_eq!(extract_tls_sni(&pkt).as_deref(), Some("gateway.discord.gg"));
+    }
+
+    #[test]
+    fn rejects_malformed_truncated_and_non_ascii_records_safely() {
+        assert!(extract_tls_sni(&[]).is_none());
+        assert!(extract_tls_sni(&[0x17, 0x03, 0x03, 0x00, 0x05, 1, 2, 3, 4, 5]).is_none());
+
+        let valid = build_client_hello(b"api.github.com");
+        for cut in 0..valid.len() - 1 {
+            let _ = extract_tls_sni(&valid[..cut]);
+        }
+        assert!(extract_tls_sni(&valid[..valid.len() - 3]).is_none());
+
+        let bad_ascii = build_client_hello(b"bad\x00host.com");
+        assert!(extract_tls_sni(&bad_ascii).is_none());
+    }
+}
+
