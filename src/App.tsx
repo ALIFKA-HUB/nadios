@@ -563,7 +563,7 @@ export default function App() {
                             compactSeismograph={false}
                           />
                         </div>
-                        <div className="flex-1 min-h-[96px]">
+                        <div className="flex-1 min-h-[96px] lg:min-h-0">
                           <WorldRadarMap
                             flows={engine.snapshot.flows}
                             selectedPid={effectiveSelectedPid}
@@ -577,7 +577,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <div className="flex-1 min-h-[160px]">
+                        <div className="flex-1 min-h-[160px] lg:min-h-0">
                           <WorldRadarMap
                             flows={engine.snapshot.flows}
                             selectedPid={effectiveSelectedPid}

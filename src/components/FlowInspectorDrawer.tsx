@@ -189,7 +189,7 @@ export function FlowInspectorDrawer({
       {/* Scrollable Drawer Body */}
       <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll">
         {activeTab === "seismograph" && (
-          <div className="h-full min-h-[240px] flex flex-col">
+          <div className="h-full min-h-[240px] lg:min-h-0 flex flex-col">
             <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between text-[12px] shrink-0">
               <span className="text-body font-medium">
                 {lang === "id"
@@ -200,7 +200,7 @@ export function FlowInspectorDrawer({
                 {lang === "id" ? "GERAKKAN KURSOR" : "HOVER / SCRUB"}
               </span>
             </div>
-            <div className="flex-1 min-h-[210px] p-2">
+            <div className="flex-1 min-h-[210px] lg:min-h-0 p-2">
               <HairlineSeismograph compact={false} theme={theme} lang={lang} />
             </div>
             <div className="px-4 py-2.5 border-t border-hairline text-[12px] text-body shrink-0">

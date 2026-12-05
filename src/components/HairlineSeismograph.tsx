@@ -100,11 +100,16 @@ export function HairlineSeismograph({
   window.addEventListener("DOMContentLoaded", function () {
     var nameEl = document.getElementById("name");
     var readEl = document.getElementById("read");
+    var restText = ${JSON.stringify(restLabel)};
+    var liveText = ${JSON.stringify(liveLabel)};
     if (nameEl) nameEl.textContent = ${JSON.stringify(nameLabel)};
     function syncRead() {
       if (!readEl) return;
-      if (readEl.textContent === "rest") readEl.textContent = ${JSON.stringify(restLabel)};
-      else if (readEl.textContent === "live") readEl.textContent = ${JSON.stringify(liveLabel)};
+      if (readEl.textContent === "rest" && readEl.textContent !== restText) {
+        readEl.textContent = restText;
+      } else if (readEl.textContent === "live" && readEl.textContent !== liveText) {
+        readEl.textContent = liveText;
+      }
     }
     syncRead();
     if (readEl && typeof MutationObserver !== "undefined") {
