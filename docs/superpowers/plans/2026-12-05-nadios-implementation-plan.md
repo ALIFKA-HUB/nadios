@@ -55,7 +55,7 @@
 Run:
 ```powershell
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-Set-Location "C:\Users\ASUS\.gemini\antigravity\scratch\nadios"
+Set-Location "C:\Users\ASUS\Documents\ALIFKA\PROJECT\nadios"
 git checkout -b feat/rust-workspace-and-models
 ```
 Create `src-tauri/Cargo.toml` with `tauri = { version = "2", features = [] }`, `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"`, `sysinfo = "0.33"`, `windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }`, plus minimal `src-tauri/tauri.conf.json` (`1280x820` dark window `"NadiOS"`), `package.json`, and `vite.config.ts`, then commit `chore(tauri): scaffold tauri v2 rust core and vite react typescript shell`.
