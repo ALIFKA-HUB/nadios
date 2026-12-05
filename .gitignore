@@ -1,0 +1,20 @@
+﻿# Rust & Cargo
+/target/
+**/target/
+Cargo.lock
+
+# Node & Frontend
+node_modules/
+dist/
+.vite/
+
+# Tauri & OS
+.DS_Store
+Thumbs.db
+*.log
+*.pdb
+
+# Hairline scratch build sheets
+hairline-*-look.png
+hairline-*-rest.png
+hairline-*-answer.png
