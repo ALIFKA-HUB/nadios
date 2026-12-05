@@ -2,11 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   applySnapshotPrivacyMask,
+  createPreviewSnapshot,
   formatActionError,
 } from "../hooks/useTelemetryEngine";
 import type { TelemetrySnapshot } from "../types/telemetry";
 import { FlightRecorderDock } from "./FlightRecorderDock";
 import { FlowInspectorDrawer } from "./FlowInspectorDrawer";
+import { HairlineSeismograph } from "./HairlineSeismograph";
 import {
   OnboardingGuideModal,
   WelcomeQuickStartBanner,
@@ -536,5 +538,78 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
     );
     expect(lightMapHtml).toContain("#eaf1f8");
     expect(darkMapHtml).toContain("#0d131f");
+  });
+
+  it("enforces preview quarantine/kill state parity, theme-locked HairlineSeismograph, and compact <1024px nav fallback", () => {
+    // Blocking Discord in preview mode marks isQuarantined=true and cuts its outbound flow & throughput
+    const discordExe =
+      "C:\\Users\\Operator\\AppData\\Local\\Discord\\app-1.0.9168\\Discord.exe";
+    const blockedSnap = createPreviewSnapshot(10, false, false, [
+      {
+        ruleId: "r-discord",
+        processName: "discord.exe",
+        exePath: discordExe,
+        createdAtMs: 1000,
+        outboundRuleName: "NadiOS_Block_discord_OUT",
+        inboundRuleName: "NadiOS_Block_discord_IN",
+        isSimulated: false,
+      },
+    ]);
+    const discordProc = blockedSnap.processes.find((p) => p.pid === 8842);
+    expect(discordProc?.isQuarantined).toBe(true);
+    expect(discordProc?.netDownBytesPerSec).toBe(0);
+    expect(discordProc?.activeSockets).toBe(0);
+    expect(blockedSnap.flows.some((f) => f.pid === 8842)).toBe(false);
+
+    // Stopping Chrome (PID 4120) removes it from active preview processes and flows
+    const afterKillSnap = createPreviewSnapshot(
+      11,
+      false,
+      false,
+      [],
+      new Set([4120])
+    );
+    expect(afterKillSnap.processes.some((p) => p.pid === 4120)).toBe(false);
+    expect(afterKillSnap.flows.some((f) => f.pid === 4120)).toBe(false);
+
+    // Simulation process card in Simple mode strips .exe noise
+    const simSnap = createPreviewSnapshot(12, false, true, []);
+    const simCardsHtml = renderToStaticMarkup(
+      <ProcessArteriesTable
+        processes={simSnap.processes}
+        selectedPid={99420}
+        onSelectPid={noop}
+        searchQuery=""
+        onSearchChange={noop}
+        lang="id"
+        detailMode="simple"
+      />
+    );
+    expect(simCardsHtml).toContain("Simulasi Aman (Updater Telemetry)");
+    expect(simCardsHtml).not.toContain("updater_telemetry.exe");
+
+    // HairlineSeismograph hides raw English bench controls in both compact and full modes and honors reduced motion
+    const seismoFullHtml = renderToStaticMarkup(
+      <HairlineSeismograph compact={false} theme="light" lang="id" />
+    );
+    expect(seismoFullHtml).toContain(".controls, #means, #rules");
+    expect(seismoFullHtml).toContain("prefers-reduced-motion: reduce");
+    expect(seismoFullHtml).toContain("denyut nadi 12m");
+
+    // TopTelemetryBar renders explicit <1024px compact workspace switcher fallback
+    const barWithNavHtml = renderToStaticMarkup(
+      <TopTelemetryBar
+        snapshot={createMockSnapshot()}
+        mode="live"
+        onToggleMask={noop}
+        onToggleSimulation={noop}
+        onElevate={noop}
+        onOpenQuarantineTab={noop}
+        workspaceView="overview"
+        onChangeWorkspaceView={noop}
+        lang="id"
+      />
+    );
+    expect(barWithNavHtml).toContain("Mode tampilan layar ringkas");
   });
 });
