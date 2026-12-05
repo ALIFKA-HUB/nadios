@@ -172,7 +172,7 @@ export function ProcessArteriesTable({
                     ? "Cari aplikasi aktif"
                     : "Filter running applications"
                 }
-                className="h-8 w-full sm:w-44 xl:w-52 pl-8 pr-2.5 rounded-xl surface-subtle text-[12px] text-ink placeholder:text-muted-safe focus:outline-none focus:border-[#06b6d4]"
+                className="h-8 w-full sm:w-44 xl:w-52 pl-8 pr-2.5 rounded-xl surface-subtle text-[12px] text-ink placeholder:text-muted-safe placeholder:opacity-100 focus:outline-none focus:border-[#06b6d4] focus:ring-2 focus:ring-[#06b6d4]/30"
               />
             </label>
 
