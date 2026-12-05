@@ -59,8 +59,8 @@ Seluruh aplikasi dikunci pada **satu tema gelap konsisten** (*Page Theme Lock*) 
 
   /* Typography Hierarchy (WCAG AA/AAA Verified) */
   --text-primary: #f4f4f5;       /* Contrast > 17:1 on #09090b */
-  --text-secondary: #94a3b8;     /* Contrast > 7.2:1 on #09090b */
-  --text-muted: #64748b;         /* Non-critical metadata & axis ticks */
+  --text-secondary: #94a3b8;     /* Contrast > 6.7:1 across #09090b..#161b22 */
+  --text-muted: #7c8ca1;         /* Contrast >= 5.0:1 WCAG AA across #09090b..#161b22 */
 }
 ```
 

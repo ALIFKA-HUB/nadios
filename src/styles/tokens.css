@@ -25,10 +25,10 @@
   --status-warning-dim: rgba(245, 158, 11, 0.14);
   --status-nominal: #94a3b8;
 
-  /* Typography Hierarchy */
+  /* Typography Hierarchy (WCAG AA >= 5.0:1 across all dark surfaces) */
   --text-primary: #f4f4f5;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: #7c8ca1;
 
   /* Systemic Z-Index Scale */
   --z-sticky: 10;

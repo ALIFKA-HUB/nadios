@@ -298,11 +298,18 @@ pub fn start_telemetry_engine(app_handle: AppHandle, state: Arc<NadiosState>) {
 
 #[tauri::command]
 pub fn get_latest_snapshot(state: State<'_, Arc<NadiosState>>) -> Option<TelemetrySnapshot> {
-    state
+    let mut snap = state
         .recorder
         .lock()
         .ok()
-        .and_then(|rec| rec.latest().cloned())
+        .and_then(|rec| rec.latest().cloned())?;
+    if let Ok(sim) = state.simulator.lock() {
+        if sim.privacy_mask_enabled {
+            snap.privacy_mask_enabled = true;
+            crate::intelligence::simulator::apply_privacy_mask(&mut snap);
+        }
+    }
+    Some(snap)
 }
 
 #[tauri::command]
@@ -316,11 +323,18 @@ pub fn get_recorder_timeline(state: State<'_, Arc<NadiosState>>) -> Vec<Recorder
 
 #[tauri::command]
 pub fn get_snapshot_at(state: State<'_, Arc<NadiosState>>, seq: u64) -> Option<TelemetrySnapshot> {
-    state
+    let mut snap = state
         .recorder
         .lock()
         .ok()
-        .and_then(|rec| rec.get_by_seq(seq).cloned())
+        .and_then(|rec| rec.get_by_seq(seq).cloned())?;
+    if let Ok(sim) = state.simulator.lock() {
+        if sim.privacy_mask_enabled {
+            snap.privacy_mask_enabled = true;
+            crate::intelligence::simulator::apply_privacy_mask(&mut snap);
+        }
+    }
+    Some(snap)
 }
 
 #[tauri::command]
@@ -340,11 +354,16 @@ pub fn export_incident_snapshot(
                 .join(format!("nadios-incident-seq-{seq}.json"))
         }
     };
+    let mask_ips = state
+        .simulator
+        .lock()
+        .map(|s| s.privacy_mask_enabled)
+        .unwrap_or(false);
     let recorder = state
         .recorder
         .lock()
         .map_err(|_| "Recorder lock poisoned".to_string())?;
-    recorder.export_json(seq, &path)
+    recorder.export_json_masked(seq, &path, mask_ips)
 }
 
 #[tauri::command]

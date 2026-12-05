@@ -177,9 +177,9 @@ export function WorldRadarMap({
       </div>
 
       {/* Equirectangular SVG Radar */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-center p-2">
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2 py-1">
         <svg
-          viewBox="0 0 800 380"
+          viewBox="56 18 676 326"
           className="w-full h-full max-h-full"
           role="img"
           aria-label={
@@ -192,9 +192,9 @@ export function WorldRadarMap({
           {[95, 190, 285].map((y) => (
             <line
               key={`lat-${y}`}
-              x1={0}
+              x1={56}
               y1={y}
-              x2={800}
+              x2={732}
               y2={y}
               stroke="rgba(255,255,255,0.04)"
               strokeDasharray="2 4"
@@ -204,9 +204,9 @@ export function WorldRadarMap({
             <line
               key={`lon-${x}`}
               x1={x}
-              y1={0}
+              y1={18}
               x2={x}
-              y2={380}
+              y2={344}
               stroke="rgba(255,255,255,0.04)"
               strokeDasharray="2 4"
             />
@@ -218,8 +218,8 @@ export function WorldRadarMap({
               key={i}
               d={d}
               fill="#0f1216"
-              stroke="rgba(255,255,255,0.11)"
-              strokeWidth="1"
+              stroke="rgba(255,255,255,0.13)"
+              strokeWidth="1.1"
               strokeLinejoin="round"
             />
           ))}
@@ -230,17 +230,24 @@ export function WorldRadarMap({
             const mx = (ox + tx) / 2;
             const dist = Math.hypot(tx - ox, ty - oy);
             const my =
-              Math.min(oy, ty) - Math.min(95, Math.max(24, dist * 0.25));
+              Math.min(oy, ty) - Math.min(90, Math.max(24, dist * 0.24));
             const isSelected =
               selectedPid === arc.pid || hoveredKey === arc.key;
             const strokeColor = arc.isFlagged ? "#f43f5e" : "#06b6d4";
             const width =
-              arc.rate > 500_000 ? 2.4 : arc.rate > 50_000 ? 1.7 : 1.25;
+              arc.rate > 500_000 ? 2.5 : arc.rate > 50_000 ? 1.8 : 1.35;
             const dPath = `M ${ox} ${oy} Q ${mx} ${my} ${tx} ${ty}`;
             const labelText =
               isSelected || index < 4
                 ? friendlyCountryName(arc.countryCode, lang)
                 : arc.countryCode;
+
+            const nearOrigin =
+              Math.abs(tx - ox) < 44 && Math.abs(ty - oy) < 30;
+            const nearEastEdge = tx > 672;
+            const labelX = nearEastEdge ? tx - 10 : tx + 10;
+            const labelY = nearOrigin ? ty - 7 : ty + 4;
+            const labelAnchor = nearEastEdge ? "end" : "start";
 
             return (
               <g
@@ -263,7 +270,7 @@ export function WorldRadarMap({
                   d={dPath}
                   fill="none"
                   stroke={strokeColor}
-                  strokeOpacity={isSelected ? 0.98 : 0.58}
+                  strokeOpacity={isSelected ? 0.98 : 0.64}
                   strokeWidth={isSelected ? width + 0.9 : width}
                   strokeDasharray="6 4"
                   className="radar-flow-arc"
@@ -271,26 +278,31 @@ export function WorldRadarMap({
                 <circle
                   cx={tx}
                   cy={ty}
-                  r={isSelected ? 5.5 : 3.8}
+                  r={isSelected ? 5.2 : 3.8}
                   fill={strokeColor}
                   fillOpacity={0.95}
                 />
                 <circle
                   cx={tx}
                   cy={ty}
-                  r={isSelected ? 10 : 7}
+                  r={isSelected ? 9.5 : 6.8}
                   fill="none"
                   stroke={strokeColor}
                   strokeOpacity={isSelected ? 0.55 : 0.32}
                   strokeWidth="1.1"
                 />
                 <text
-                  x={tx + 9}
-                  y={ty + 3.5}
-                  fill={isSelected ? "#f4f4f5" : "#94a3b8"}
-                  fontSize={isSelected ? "11" : "10"}
-                  fontWeight={isSelected ? "600" : "400"}
+                  x={labelX}
+                  y={labelY}
+                  textAnchor={labelAnchor}
+                  fill={isSelected ? "#f4f4f5" : "#cbd5e1"}
+                  fontSize={isSelected ? "12.5" : "11.5"}
+                  fontWeight={isSelected ? "600" : "500"}
                   fontFamily="Geist Sans, sans-serif"
+                  paintOrder="stroke"
+                  stroke="#09090b"
+                  strokeWidth="3.2"
+                  strokeLinejoin="round"
                 >
                   {labelText}
                 </text>
@@ -298,26 +310,30 @@ export function WorldRadarMap({
             );
           })}
 
-          {/* Origin Host Marker (Your PC) */}
+          {/* Origin Host Marker (Your PC - placed below-left to never collide with SG) */}
           <g>
-            <circle cx={ox} cy={oy} r="4.8" fill="#f4f4f5" />
+            <circle cx={ox} cy={oy} r="4.6" fill="#f4f4f5" />
             <circle
               cx={ox}
               cy={oy}
-              r="9.5"
+              r="9"
               fill="none"
               stroke="#06b6d4"
-              strokeOpacity="0.75"
+              strokeOpacity="0.8"
               strokeWidth="1.3"
             />
             <text
-              x={ox - 6}
-              y={oy + 19}
-              textAnchor="middle"
+              x={ox - 11}
+              y={oy + 13}
+              textAnchor="end"
               fill="#f4f4f5"
-              fontSize="10"
-              fontWeight="500"
+              fontSize="12"
+              fontWeight="600"
               fontFamily="Geist Sans, sans-serif"
+              paintOrder="stroke"
+              stroke="#09090b"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
             >
               {lang === "id" ? "Laptop Kamu" : "Your PC"}
             </text>
@@ -326,7 +342,7 @@ export function WorldRadarMap({
 
         {/* Empty External Traffic Reassurance Overlay */}
         {publicArcs.length === 0 && (
-          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xs rounded-md bg-[#0f1216]/95 border border-white/[0.10] px-3 py-2 flex items-center gap-2 text-[11px] text-[#94a3b8]">
+          <div className="absolute bottom-2.5 left-3 right-3 sm:right-auto sm:max-w-xs rounded-md bg-[#0f1216]/95 border border-white/[0.10] px-3 py-2 flex items-center gap-2 text-[11px] text-[#94a3b8]">
             <ShieldCheck
               size={15}
               weight="regular"
@@ -342,7 +358,7 @@ export function WorldRadarMap({
 
         {/* Hovered Arc Floating Card */}
         {hoveredKey && focusedArc && (
-          <div className="pointer-events-none absolute top-2.5 left-2.5 max-w-xs rounded-md bg-[#0f1216]/95 border border-[#06b6d4]/40 px-3 py-2 space-y-0.5 text-[11px]">
+          <div className="pointer-events-none absolute top-2 left-2.5 max-w-xs rounded-md bg-[#0f1216]/95 border border-[#06b6d4]/40 px-3 py-2 space-y-0.5 text-[11px]">
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold text-[#f4f4f5]">
                 {describeProcess(focusedArc.processName, false, lang).displayName}
@@ -359,7 +375,7 @@ export function WorldRadarMap({
               {friendlyCountryName(focusedArc.countryCode, lang)}:{" "}
               <span className="metric-mono">{focusedArc.domainOrIp}</span>
             </div>
-            <div className="text-[10px] text-[#64748b]">
+            <div className="text-[10px] text-[#7c8ca1]">
               {lang === "id"
                 ? "Klik garis ini untuk melihat detail lengkap aplikasi"
                 : "Click this arc to inspect the application"}
@@ -368,13 +384,13 @@ export function WorldRadarMap({
         )}
       </div>
 
-      {/* Live Human-Readable Story Bar + Quick App Chips */}
-      <div className="px-3.5 py-2 border-t border-white/[0.08] surface-panel flex flex-wrap items-center justify-between gap-2 text-[12px] shrink-0">
+      {/* Live Human-Readable Story Bar + Quick App Chips (Single-line on desktop) */}
+      <div className="px-3.5 py-1.5 border-t border-white/[0.08] surface-panel flex items-center justify-between gap-2 text-[12px] shrink-0 min-w-0">
         {focusedArc ? (
           <button
             type="button"
             onClick={() => onSelectPid(focusedArc.pid)}
-            className="flex items-center gap-1.5 text-left min-w-0 cursor-pointer hover:text-[#06b6d4] transition-colors"
+            className="flex items-center gap-1.5 text-left flex-1 min-w-0 rounded-md cursor-pointer hover:text-[#06b6d4] transition-colors"
           >
             <ArrowUpRight
               size={14}
@@ -402,7 +418,7 @@ export function WorldRadarMap({
             </span>
           </button>
         ) : (
-          <span className="text-[#94a3b8] text-[11px]">
+          <span className="text-[#94a3b8] text-[11px] truncate">
             {lang === "id"
               ? "Menunggu aplikasi membuka koneksi internet luar..."
               : "Waiting for an app to open an external internet connection..."}
@@ -410,8 +426,8 @@ export function WorldRadarMap({
         )}
 
         {publicArcs.length > 1 ? (
-          <div className="hidden xl:flex items-center gap-1 shrink-0">
-            {publicArcs.slice(0, 3).map((arc) => {
+          <div className="hidden 2xl:flex items-center gap-1 shrink-0">
+            {publicArcs.slice(0, 2).map((arc) => {
               const proc = describeProcess(arc.processName, false, lang);
               const active = focusedArc?.key === arc.key;
               return (
@@ -419,7 +435,7 @@ export function WorldRadarMap({
                   key={arc.key}
                   type="button"
                   onClick={() => onSelectPid(arc.pid)}
-                  className={`h-6 px-2 rounded-full text-[10px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`h-6 px-2 rounded-md text-[10px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
                     active
                       ? "bg-[#06b6d4]/15 text-[#06b6d4] border border-[#06b6d4]/45"
                       : "bg-[#161b22] text-[#94a3b8] hover:text-[#f4f4f5] border border-white/[0.10]"
@@ -432,7 +448,7 @@ export function WorldRadarMap({
           </div>
         ) : (
           <span
-            className="text-[10px] metric-mono text-[#64748b] shrink-0"
+            className="text-[10px] metric-mono text-[#7c8ca1] shrink-0 whitespace-nowrap"
             title={
               lang === "id"
                 ? `${lanCount} koneksi lokal di dalam Wi-Fi rumah disaring agar peta tetap bersih`

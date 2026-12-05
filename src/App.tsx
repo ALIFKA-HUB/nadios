@@ -1,7 +1,9 @@
 import {
   ArrowCounterClockwise,
+  ArrowsOutSimple,
   ClockCounterClockwise,
   Info,
+  WarningOctagon,
   X,
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +21,7 @@ import { ProtocolAnomalyPanel } from "./components/ProtocolAnomalyPanel";
 import { TopTelemetryBar } from "./components/TopTelemetryBar";
 import { WorldRadarMap } from "./components/WorldRadarMap";
 import { useTelemetryEngine } from "./hooks/useTelemetryEngine";
+import type { ProcessSummary } from "./types/telemetry";
 import { formatRewindOffset } from "./utils/formatters";
 import {
   buildTopHumanHeadline,
@@ -26,6 +29,29 @@ import {
   type UiLanguage,
   type WorkspaceView,
 } from "./utils/friendlyLabels";
+
+function pickDefaultProcess(
+  procs: ProcessSummary[],
+  flaggedPids: Set<number>
+): ProcessSummary | null {
+  if (procs.length === 0) return null;
+  const flagged = procs.find((p) => flaggedPids.has(p.pid));
+  if (flagged) return flagged;
+
+  const topActive = [...procs]
+    .filter((p) => p.name.toLowerCase() !== "nadios.exe")
+    .sort((a, b) => {
+      const netA = a.netUpBytesPerSec + a.netDownBytesPerSec;
+      const netB = b.netUpBytesPerSec + b.netDownBytesPerSec;
+      return (
+        netB - netA ||
+        b.activeSockets - a.activeSockets ||
+        b.cpuPercent - a.cpuPercent
+      );
+    })[0];
+
+  return topActive ?? procs[0];
+}
 
 function readStoredString<T extends string>(
   key: string,
@@ -82,40 +108,47 @@ export default function App() {
 
   const engine = useTelemetryEngine(lang);
   const [selectedPid, setSelectedPid] = useState<number | null>(null);
+  const userPickedPidRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("inspector");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const isElevated = engine.snapshot.privilegeTier === "elevated";
 
   const flaggedPids = useMemo(() => {
     return new Set(engine.snapshot.alerts.map((a) => a.pid));
   }, [engine.snapshot.alerts]);
 
+  // Stabilize auto-selection so the Inspector drawer never flickers between 1 Hz ticks
+  useEffect(() => {
+    const procs = engine.snapshot.processes;
+    if (procs.length === 0) return;
+
+    if (!userPickedPidRef.current && flaggedPids.size > 0) {
+      const flagged = procs.find((p) => flaggedPids.has(p.pid));
+      if (flagged && flagged.pid !== selectedPid) {
+        setSelectedPid(flagged.pid);
+        return;
+      }
+    }
+
+    const stillExists =
+      selectedPid !== null && procs.some((p) => p.pid === selectedPid);
+    if (!stillExists) {
+      const fallback = pickDefaultProcess(procs, flaggedPids);
+      if (fallback) {
+        setSelectedPid(fallback.pid);
+      }
+    }
+  }, [engine.snapshot.processes, flaggedPids, selectedPid]);
+
   const selectedProcess = useMemo(() => {
     const procs = engine.snapshot.processes;
     if (procs.length === 0) return null;
-
     if (selectedPid !== null) {
       const explicit = procs.find((p) => p.pid === selectedPid);
       if (explicit) return explicit;
     }
-
-    // Smart auto-selection for first-time clarity on real Windows machines
-    const flagged = procs.find((p) => flaggedPids.has(p.pid));
-    if (flagged) return flagged;
-
-    const topActive = [...procs]
-      .filter((p) => p.name.toLowerCase() !== "nadios.exe")
-      .sort((a, b) => {
-        const netA = a.netUpBytesPerSec + a.netDownBytesPerSec;
-        const netB = b.netUpBytesPerSec + b.netDownBytesPerSec;
-        return (
-          netB - netA ||
-          b.activeSockets - a.activeSockets ||
-          b.cpuPercent - a.cpuPercent
-        );
-      })[0];
-
-    return topActive ?? procs[0];
+    return pickDefaultProcess(procs, flaggedPids);
   }, [engine.snapshot.processes, selectedPid, flaggedPids]);
 
   const effectiveSelectedPid = selectedProcess?.pid ?? null;
@@ -142,6 +175,7 @@ export default function App() {
   const rewindSecondsBack = Math.max(0, latestSeq - activeSeq);
 
   const handleSelectPid = (pid: number) => {
+    userPickedPidRef.current = true;
     setSelectedPid(pid);
     setInspectorTab("inspector");
     if (workspaceView === "radar") {
@@ -283,21 +317,21 @@ export default function App() {
 
       {/* Rewind Mode Unmistakable Banner */}
       {engine.mode === "rewind" && (
-        <div className="shrink-0 bg-[#f59e0b]/12 border-b border-[#f59e0b]/40 px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-          <div className="flex items-center gap-2 text-[#f4f4f5]">
+        <div className="shrink-0 bg-[#f59e0b]/12 border-b border-[#f59e0b]/40 px-3.5 py-1 flex items-center justify-between gap-2 text-[12px]">
+          <div className="flex items-center gap-2 text-[#f4f4f5] min-w-0">
             <ClockCounterClockwise
               size={15}
               weight="regular"
               className="text-[#f59e0b] shrink-0"
             />
-            <span>
+            <span className="truncate">
               {lang === "id" ? (
                 <>
                   Sedang memutar rekaman masa lalu (
                   <strong className="metric-mono text-[#f59e0b]">
                     {formatRewindOffset(rewindSecondsBack)}
                   </strong>
-                  ). Semua peta dan daftar aplikasi menampilkan detik tersebut.
+                  ). Peta dan daftar aplikasi menampilkan detik tersebut.
                 </>
               ) : (
                 <>
@@ -313,13 +347,11 @@ export default function App() {
           <button
             type="button"
             onClick={engine.returnToLive}
-            className="h-7 px-3 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+            className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
           >
             <ArrowCounterClockwise size={12} weight="regular" />
             <span>
-              {lang === "id"
-                ? "Kembali ke Live Sekarang"
-                : "Return to Live Now"}
+              {lang === "id" ? "Kembali ke Live" : "Return to Live"}
             </span>
           </button>
         </div>
@@ -331,36 +363,58 @@ export default function App() {
           lang={lang}
           headline={topHumanHeadline}
           hasAlerts={engine.snapshot.alerts.length > 0}
-          simulationActive={engine.snapshot.simulationActive}
-          isElevated={engine.snapshot.privilegeTier === "elevated"}
-          onToggleSimulation={() => void engine.toggleSimulation()}
-          onOpenGuide={() => setGuideOpen(true)}
-          onElevate={() => void engine.elevatePrivileges()}
+          isElevated={isElevated}
           onDismiss={handleDismissWelcome}
         />
       )}
 
       {/* Transient Action Feedback Toast Strip */}
       {engine.statusMessage && (
-        <div className="shrink-0 bg-[#161b22] border-b border-[#06b6d4]/40 px-3.5 py-1.5 flex items-center justify-between gap-2 text-[12px]">
-          <div className="flex items-center gap-2 text-[#f4f4f5]">
-            <Info
-              size={14}
-              weight="regular"
-              className="text-[#06b6d4] shrink-0"
-            />
-            <span>{engine.statusMessage}</span>
+        <div
+          className={`shrink-0 border-b px-3.5 py-1 flex items-center justify-between gap-2 text-[12px] ${
+            engine.statusTone === "warning"
+              ? "bg-[#f59e0b]/12 border-[#f59e0b]/45"
+              : "bg-[#161b22] border-[#06b6d4]/40"
+          }`}
+        >
+          <div className="flex items-center gap-2 text-[#f4f4f5] min-w-0">
+            {engine.statusTone === "warning" ? (
+              <WarningOctagon
+                size={14}
+                weight="regular"
+                className="text-[#f59e0b] shrink-0"
+              />
+            ) : (
+              <Info
+                size={14}
+                weight="regular"
+                className="text-[#06b6d4] shrink-0"
+              />
+            )}
+            <span className="truncate">{engine.statusMessage}</span>
           </div>
-          <button
-            type="button"
-            onClick={engine.clearStatus}
-            aria-label={
-              lang === "id" ? "Tutup pemberitahuan" : "Dismiss status notice"
-            }
-            className="text-[#94a3b8] hover:text-[#f4f4f5] cursor-pointer"
-          >
-            <X size={14} weight="regular" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {engine.statusNeedsAdmin && !isElevated && (
+              <button
+                type="button"
+                onClick={() => void engine.elevatePrivileges()}
+                className="h-6 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+              >
+                <ArrowsOutSimple size={12} weight="regular" />
+                <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={engine.clearStatus}
+              aria-label={
+                lang === "id" ? "Tutup pemberitahuan" : "Dismiss status notice"
+              }
+              className="h-6 w-6 rounded-md text-[#94a3b8] hover:text-[#f4f4f5] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X size={14} weight="regular" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -374,10 +428,10 @@ export default function App() {
             className={`${
               workspaceView === "radar"
                 ? "md:flex-1 md:min-h-0"
-                : "md:h-[39%] md:min-h-[215px] border-b border-white/[0.08]"
+                : "md:h-[42%] md:min-h-[196px] border-b border-white/[0.08]"
             } grid grid-cols-1 md:grid-cols-12`}
           >
-            <div className="md:col-span-7 min-h-[230px] md:min-h-0">
+            <div className="md:col-span-7 min-h-[220px] md:min-h-0">
               <WorldRadarMap
                 flows={engine.snapshot.flows}
                 selectedPid={effectiveSelectedPid}
@@ -386,7 +440,7 @@ export default function App() {
                 lang={lang}
               />
             </div>
-            <div className="md:col-span-5 min-h-[220px] md:min-h-0">
+            <div className="md:col-span-5 min-h-[210px] md:min-h-0">
               <ProtocolAnomalyPanel
                 protocolTotals={engine.snapshot.protocolTotals}
                 alerts={engine.snapshot.alerts}
@@ -394,8 +448,8 @@ export default function App() {
                 onQuarantine={(exePath, name) =>
                   void engine.quarantineExe(exePath, name)
                 }
-                onToggleSimulation={() => void engine.toggleSimulation()}
-                simulationActive={engine.snapshot.simulationActive}
+                isElevated={isElevated}
+                onElevate={() => void engine.elevatePrivileges()}
                 lang={lang}
                 detailMode={detailMode}
               />
@@ -405,7 +459,7 @@ export default function App() {
 
         {workspaceView !== "radar" && (
           <div className="md:flex-1 md:min-h-0 grid grid-cols-1 md:grid-cols-12">
-            <div className="md:col-span-8 min-h-[260px] md:min-h-0">
+            <div className="md:col-span-8 min-h-[240px] md:min-h-0">
               <ProcessArteriesTable
                 processes={engine.snapshot.processes}
                 selectedPid={effectiveSelectedPid}
@@ -419,7 +473,7 @@ export default function App() {
                 detailMode={detailMode}
               />
             </div>
-            <div className="md:col-span-4 min-h-[260px] md:min-h-0">
+            <div className="md:col-span-4 min-h-[240px] md:min-h-0">
               <FlowInspectorDrawer
                 selectedProcess={selectedProcess}
                 flows={engine.snapshot.flows}
@@ -436,6 +490,8 @@ export default function App() {
                 onClearAllQuarantines={() =>
                   void engine.clearAllQuarantineRules()
                 }
+                isElevated={isElevated}
+                onElevate={() => void engine.elevatePrivileges()}
                 captureMode={engine.snapshot.captureMode}
                 lang={lang}
                 detailMode={detailMode}

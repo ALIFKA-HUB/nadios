@@ -101,9 +101,12 @@ export function FlightRecorderDock({
         : "";
 
       badge.textContent = `${timeLabel} | CPU ${tick.systemCpuPercent.toFixed(1)}% | Net ${formatBytesPerSec(tick.totalNetBytesPerSec)}${anomalySuffix}`;
+      const halfWidth = Math.ceil(badge.offsetWidth / 2) + 6;
+      const minLeft = Math.min(halfWidth, rect.width / 2);
+      const maxLeft = Math.max(minLeft, rect.width - halfWidth);
       const clampedLeft = Math.min(
-        Math.max(76, ratio * rect.width),
-        Math.max(76, rect.width - 110)
+        Math.max(minLeft, ratio * rect.width),
+        maxLeft
       );
       badge.style.transform = `translate3d(${Math.round(clampedLeft)}px, 0, 0) translateX(-50%)`;
       badge.style.opacity = "1";
@@ -145,7 +148,7 @@ export function FlightRecorderDock({
     onScrubToSeq(timeline[targetIdx].seq);
   };
 
-  useEffect(() => {
+  const drawOscilloscope = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -244,12 +247,25 @@ export function FlightRecorderDock({
     // Top thumb cap so new users recognize it as a draggable slider
     ctx.fillStyle = playheadColor;
     ctx.beginPath();
-    ctx.roundRect(playX - 5, 1, 10, 8, 2);
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(playX - 5, 1, 10, 8, 2);
+    } else {
+      ctx.rect(playX - 5, 1, 10, 8);
+    }
     ctx.fill();
   }, [timeline, activeSeq, mode]);
 
+  useEffect(() => {
+    drawOscilloscope();
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => drawOscilloscope());
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [drawOscilloscope]);
+
   return (
-    <footer className="shrink-0 surface-panel border-t border-white/[0.08] px-3.5 py-2 flex flex-col gap-1.5 select-none">
+    <footer className="shrink-0 surface-panel border-t border-white/[0.08] px-3.5 py-1.5 flex flex-col gap-1 select-none">
       {/* Friendly Header & Time-Travel Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -373,7 +389,7 @@ export function FlightRecorderDock({
       </div>
 
       {/* Dual-Trace Oscilloscope Canvas + Zero-Rerender Hover Readout */}
-      <div className="relative h-11 w-full rounded-[4px] border border-white/[0.10] bg-[#12161d] overflow-hidden">
+      <div className="relative h-10 w-full rounded-md border border-white/[0.10] bg-[#12161d] overflow-hidden">
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
@@ -391,12 +407,12 @@ export function FlightRecorderDock({
         <div
           ref={hoverBadgeRef}
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute top-1 left-0 px-2 py-0.5 rounded bg-[#09090b]/95 border border-white/[0.15] text-[10px] metric-mono text-[#f4f4f5] whitespace-nowrap transition-opacity duration-75"
+          className="pointer-events-none absolute top-1 left-0 px-2 py-0.5 rounded-md bg-[#09090b]/95 border border-white/[0.15] text-[10px] metric-mono text-[#f4f4f5] whitespace-nowrap transition-opacity duration-75"
         />
       </div>
 
       {/* Clear Time Axis Labels & Drag Hint */}
-      <div className="flex items-center justify-between text-[10px] text-[#64748b]">
+      <div className="flex items-center justify-between text-[10px] text-[#7c8ca1]">
         <span className="metric-mono">
           {timeline.length > 0
             ? lang === "id"
