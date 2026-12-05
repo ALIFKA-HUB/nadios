@@ -1,4 +1,6 @@
+pub mod dissector;
 pub mod models;
+pub mod sniffer;
 pub mod win32;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
