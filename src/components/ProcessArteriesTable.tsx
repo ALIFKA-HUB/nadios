@@ -137,8 +137,8 @@ export function ProcessArteriesTable({
   return (
     <section className="h-full rounded-2xl surface-panel flex flex-col min-h-0 overflow-hidden">
       {/* Spacious Two-Tier Header: Title + Search/Sort on Top, Quick Filters Below */}
-      <div className="px-4 py-3 border-b border-hairline space-y-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 min-w-0">
+      <div className="px-3.5 sm:px-4 py-3 border-b border-hairline space-y-2.5 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <SquaresFour
               size={17}
@@ -150,8 +150,8 @@ export function ProcessArteriesTable({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
-            <label className="relative flex items-center">
+          <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:shrink-0">
+            <label className="relative flex items-center flex-1 sm:flex-initial min-w-0">
               <MagnifyingGlass
                 size={14}
                 weight="regular"
@@ -172,11 +172,11 @@ export function ProcessArteriesTable({
                     ? "Cari aplikasi aktif"
                     : "Filter running applications"
                 }
-                className="h-8 w-36 sm:w-44 xl:w-52 pl-8 pr-2.5 rounded-xl surface-subtle text-[12px] text-ink placeholder:text-muted-safe focus:outline-none focus:border-[#06b6d4]"
+                className="h-8 w-full sm:w-44 xl:w-52 pl-8 pr-2.5 rounded-xl surface-subtle text-[12px] text-ink placeholder:text-muted-safe focus:outline-none focus:border-[#06b6d4]"
               />
             </label>
 
-            <div className="flex items-center gap-1.5 surface-subtle rounded-xl px-2.5 h-8">
+            <div className="flex items-center gap-1.5 surface-subtle rounded-xl px-2.5 h-8 shrink-0">
               <ArrowsDownUp
                 size={13}
                 weight="regular"
@@ -340,13 +340,13 @@ export function ProcessArteriesTable({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span className="text-[14px] font-semibold text-ink truncate">
+                        <span className="text-[14px] font-semibold text-ink truncate max-w-full min-w-0">
                           {meta.displayName}
                         </span>
 
                         {proc.isProtected ? (
                           <span
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 badge-neutral text-[11px] font-medium shrink-0 whitespace-nowrap"
+                            className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 badge-neutral text-[11px] font-medium shrink-0 whitespace-nowrap"
                             title={
                               lang === "id"
                                 ? "Komponen resmi Windows: dilindungi otomatis agar laptop tetap aman"
