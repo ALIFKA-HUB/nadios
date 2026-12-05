@@ -70,7 +70,7 @@ export function FlowInspectorDrawer({
   captureMode = "rawSocketActive",
   lang = "id",
   detailMode = "simple",
-  theme = "light",
+  theme = "dark",
   embedded = false,
 }: FlowInspectorDrawerProps) {
   const [confirmKillPid, setConfirmKillPid] = useState<number | null>(null);

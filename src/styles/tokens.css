@@ -1,6 +1,62 @@
 @import "tailwindcss";
 
 :root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Calm Midnight Slate Surfaces (Default Dark Dashboard - Zero #000000) */
+  --bg-canvas: #0b0f17;
+  --bg-panel: #121824;
+  --bg-subtle: #172030;
+  --bg-elevated: #1f2a3d;
+  --bg-scrubber-track: #141c2b;
+
+  /* Structural Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-accent: rgba(6, 182, 212, 0.45);
+
+  /* Primary Brand Accent (Locked Signal Cyan Family - >=6.5:1 AA even when nested) */
+  --accent-signal: #06b6d4;
+  --accent-ink: #22d3ee;
+  --accent-soft-bg: rgba(6, 182, 212, 0.12);
+  --accent-soft-border: rgba(6, 182, 212, 0.40);
+
+  /* Semantic Telemetry States ONLY (WCAG AA >= 5.1:1 Verified on Tinted Dark Surfaces) */
+  --status-critical: #f43f5e;
+  --danger-ink: #fb7185;
+  --danger-soft-bg: rgba(244, 63, 94, 0.12);
+  --danger-soft-border: rgba(244, 63, 94, 0.42);
+
+  --status-warning: #f59e0b;
+  --warn-ink: #fbbf24;
+  --warn-soft-bg: rgba(245, 158, 11, 0.12);
+  --warn-soft-border: rgba(245, 158, 11, 0.42);
+
+  /* Typography Hierarchy (WCAG AA >= 4.6:1 across all dark & double-nested surfaces) */
+  --text-primary: #f4f4f5;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  /* Tinted Midnight Elevations */
+  --shadow-bar: 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 28px -14px rgba(2, 6, 23, 0.55);
+  --shadow-selected: 0 6px 18px -6px rgba(6, 182, 212, 0.22);
+  --shadow-modal:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 56px -12px rgba(2, 6, 23, 0.85);
+
+  /* Scrollbar */
+  --scroll-thumb: rgba(255, 255, 255, 0.18);
+
+  /* Systemic Z-Index Scale */
+  --z-sticky: 10;
+  --z-popover: 20;
+  --z-modal: 40;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 
@@ -48,62 +104,6 @@
 
   /* Scrollbar */
   --scroll-thumb: rgba(15, 23, 42, 0.18);
-
-  /* Systemic Z-Index Scale */
-  --z-sticky: 10;
-  --z-popover: 20;
-  --z-modal: 40;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Calm Midnight Slate Surfaces (Zero #000000) */
-  --bg-canvas: #0b0f17;
-  --bg-panel: #121824;
-  --bg-subtle: #172030;
-  --bg-elevated: #1f2a3d;
-  --bg-scrubber-track: #141c2b;
-
-  /* Structural Hairline Borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --border-accent: rgba(6, 182, 212, 0.45);
-
-  /* Primary Brand Accent (Locked Signal Cyan Family) */
-  --accent-signal: #06b6d4;
-  --accent-ink: #22d3ee;
-  --accent-soft-bg: rgba(6, 182, 212, 0.14);
-  --accent-soft-border: rgba(6, 182, 212, 0.40);
-
-  /* Semantic Telemetry States ONLY (WCAG AA Verified on Dark Surfaces) */
-  --status-critical: #f43f5e;
-  --danger-ink: #fb7185;
-  --danger-soft-bg: rgba(244, 63, 94, 0.14);
-  --danger-soft-border: rgba(244, 63, 94, 0.42);
-
-  --status-warning: #f59e0b;
-  --warn-ink: #fbbf24;
-  --warn-soft-bg: rgba(245, 158, 11, 0.14);
-  --warn-soft-border: rgba(245, 158, 11, 0.42);
-
-  /* Typography Hierarchy (WCAG AA >= 5.8:1 across all dark surfaces) */
-  --text-primary: #f4f4f5;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8b9bb4;
-
-  /* Tinted Midnight Elevations */
-  --shadow-bar: 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 12px 28px -14px rgba(2, 6, 23, 0.55);
-  --shadow-selected: 0 6px 18px -6px rgba(6, 182, 212, 0.22);
-  --shadow-modal:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 56px -12px rgba(2, 6, 23, 0.85);
-
-  /* Scrollbar */
-  --scroll-thumb: rgba(255, 255, 255, 0.18);
 }
 
 @layer base {

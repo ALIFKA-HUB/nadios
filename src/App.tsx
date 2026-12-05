@@ -96,7 +96,7 @@ export default function App() {
     readInitialChoice("lang", "nadios.lang", ["id", "en"] as const, "id")
   );
   const [theme, setTheme] = useState<UiTheme>(() =>
-    readInitialChoice("theme", "nadios.theme", ["light", "dark"] as const, "light")
+    readInitialChoice("theme", "nadios.theme", ["dark", "light"] as const, "dark")
   );
   const [detailMode, setDetailMode] = useState<DetailMode>(() =>
     readInitialChoice(
@@ -220,7 +220,7 @@ export default function App() {
 
   const handleToggleTheme = () => {
     setTheme((prev) => {
-      const next: UiTheme = prev === "light" ? "dark" : "light";
+      const next: UiTheme = prev === "dark" ? "light" : "dark";
       writeStored("nadios.theme", next);
       return next;
     });
@@ -330,7 +330,10 @@ export default function App() {
   }, [engine, guideOpen, searchQuery, workspaceView]);
 
   return (
-    <div className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col surface-canvas">
+    <div
+      data-theme={theme}
+      className="min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col surface-canvas"
+    >
       <a
         href="#main-cockpit"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3.5 focus:py-2 focus:rounded-xl focus:bg-[#06b6d4] focus:text-[#09090b] focus:text-[12px] focus:font-semibold"
