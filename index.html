@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="NadiOS: Pemantau kesehatan laptop, peta koneksi internet aplikasi, detektor keamanan, dan mesin waktu riwayat 15 menit."
+    />
+    <title>NadiOS - Pemantau Aplikasi & Keamanan Jaringan</title>
+    <script>
+      try {
+        var q = new URLSearchParams(window.location.search).get("theme");
+        var s = window.localStorage.getItem("nadios.theme");
+        var t = q === "dark" || q === "light" ? q : s === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="antialiased selection:bg-[#06b6d4]/25">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
