@@ -71,9 +71,11 @@ export function ProtocolAnomalyPanel({
   const fallbackBarColor = theme === "light" ? "#475569" : "#94a3b8";
   return (
     <section
-      className={`h-full flex flex-col min-h-0 overflow-hidden ${
-        embedded ? "" : "rounded-2xl surface-panel"
-      }`}
+      className={
+        embedded
+          ? "flex flex-col"
+          : "h-full flex flex-col min-h-0 overflow-hidden rounded-2xl surface-panel"
+      }
     >
       {/* Header */}
       {!embedded && (
@@ -201,7 +203,7 @@ export function ProtocolAnomalyPanel({
             </div>
 
             {compactSeismograph && (
-              <div className="flex-1 min-h-[200px]">
+              <div className="flex-1 min-h-[200px] lg:min-h-0">
                 <HairlineSeismograph compact theme={theme} lang={lang} />
               </div>
             )}

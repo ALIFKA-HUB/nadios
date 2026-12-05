@@ -175,4 +175,31 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     const designDoc = rootDocs["../../DESIGN.md"] ?? "";
     expect(designDoc).toContain("`Midnight Slate` Dark Default");
   });
+
+  it("registers semantic token utilities with Tailwind v4 @utility and layers composite surfaces in @layer components", async () => {
+    const fsModuleName = "node:" + "fs";
+    const { readFileSync } = (await import(/* @vite-ignore */ fsModuleName)) as {
+      readFileSync: (path: URL, encoding: string) => string;
+    };
+    const tokensCss = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+
+    expect(tokensCss).toContain("@layer components {");
+    expect(tokensCss).toContain("input::placeholder");
+    for (const utilName of [
+      "metric-mono",
+      "border-hairline",
+      "border-strong-safe",
+      "text-muted-safe",
+      "text-body",
+      "text-ink",
+      "text-accent-safe",
+      "text-danger-safe",
+      "text-warn-safe",
+    ]) {
+      expect(
+        tokensCss,
+        `Missing @utility ${utilName} needed for Tailwind v4 variant prefixes`
+      ).toContain(`@utility ${utilName}`);
+    }
+  });
 });

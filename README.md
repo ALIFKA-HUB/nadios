@@ -105,13 +105,13 @@ When zero anomalies are active (or via the **Seismograph** tab in the Inspector 
 # 1. Install frontend packages
 npm install
 
-# 2. Run Rust unit and Win32 smoke tests (29 tests)
+# 2. Run Rust unit and Win32 smoke tests (30 tests)
 cargo test --manifest-path src-tauri/Cargo.toml
 
 # 3. Verify Rust compilation with zero warnings
 cargo check --manifest-path src-tauri/Cargo.toml
 
-# 4. Run frontend Vitest unit + Anti-AI-Slop audit suites (9 tests)
+# 4. Run frontend Vitest unit + Anti-AI-Slop audit suites (27 tests)
 npm test -- --run
 
 # 5. Build production frontend bundle
@@ -126,6 +126,6 @@ npm run tauri dev
 ## Repository Blueprint
 
 - [PRD.md](./PRD.md): Functional requirements and 25-second demo storyboard
-- [DESIGN.md](./DESIGN.md): Obsidian color tokens, typography rules, and Anti-Slop checklist
+- [DESIGN.md](./DESIGN.md): Midnight & Daylight Slate Bento tokens, typography rules, and Anti-Slop checklist
 - [ARCHITECTURE.md](./ARCHITECTURE.md): Win32 subsystem, zero-copy dissector, and memory budget proof
 - [COMMIT_PLAN.md](./COMMIT_PLAN.md): 8-branch milestone and 52-commit engineering roadmap
