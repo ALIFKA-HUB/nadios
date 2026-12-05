@@ -138,5 +138,10 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
         ).toBe(false);
       }
     }
+
+    // FlightRecorderDock must not duplicate the primary "Kembali ke Live" CTA shown in App.tsx Rewind banner
+    const dockCode = srcFiles["../components/FlightRecorderDock.tsx"] ?? "";
+    expect(dockCode.includes("Kembali ke Live")).toBe(false);
+    expect(dockCode.includes("Return to Live")).toBe(false);
   });
 });

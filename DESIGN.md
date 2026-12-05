@@ -37,7 +37,7 @@ Seluruh antarmuka mematuhi **Page Theme Lock** (tidak ada kotak hitam terbalik d
 - **Daylight Slate (`data-theme="light"`, Default Ramah Pengguna Baru):**
   - `--bg-canvas: #f1f5f9` | `--bg-panel: #fcfdff` | `--bg-subtle: #eef3f8`
   - `--text-primary: #0f172a` (`>15:1` AAA) | `--text-secondary: #334155` (`>8:1` AAA) | `--text-muted: #475569` (`>5.4:1` AA)
-  - `--accent-signal: #06b6d4` | `--accent-ink: #0e7490` (`>5.2:1` AA pada permukaan terang)
+  - `--accent-signal: #06b6d4` | `--accent-ink: #0c5c75` (`>=5.8:1` AA bahkan pada permukaan bertumpuk ganda)
 - **Midnight Slate (`data-theme="dark"`):**
   - `--bg-canvas: #0b0f17` | `--bg-panel: #121824` | `--bg-subtle: #172030`
   - `--text-primary: #f4f4f5` (`>16:1` AAA) | `--text-secondary: #cbd5e1` (`>11:1` AAA) | `--text-muted: #8b9bb4` (`>5.8:1` AA)

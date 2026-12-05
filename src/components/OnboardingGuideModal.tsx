@@ -135,39 +135,39 @@ export function WelcomeQuickStartBanner({
         </div>
 
         {/* 3 Friendly Visual Health Mini-Tiles */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto lg:shrink-0">
           {snapshot && (
-            <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 lg:flex-initial min-w-0">
               <div
-                className="rounded-xl surface-subtle px-3 py-1.5 min-w-[106px]"
+                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[104px]"
                 title={
                   lang === "id"
                     ? "Pemakaian tenaga prosesor (CPU) laptop saat ini"
                     : "Current laptop processor (CPU) load"
                 }
               >
-                <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1">
+                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     <Cpu size={12} weight="regular" className="text-accent-safe" />
                     <span>CPU</span>
                   </span>
-                  <span>{cpuWord}</span>
+                  <span className="truncate">{cpuWord}</span>
                 </div>
-                <div className="metric-mono text-[14px] font-semibold text-ink mt-0.5">
+                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-ink mt-0.5 truncate">
                   {cpuVal.toFixed(1)}%
                 </div>
               </div>
 
               <div
-                className="rounded-xl surface-subtle px-3 py-1.5 min-w-[118px]"
+                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[114px]"
                 title={
                   lang === "id"
                     ? "Memori RAM yang sedang dipakai aplikasi dari kapasitas total"
                     : "Active system memory (RAM) used out of total capacity"
                 }
               >
-                <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1">
+                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     <HardDrive
                       size={12}
                       weight="regular"
@@ -175,31 +175,31 @@ export function WelcomeQuickStartBanner({
                     />
                     <span>RAM</span>
                   </span>
-                  <span>{ramWord}</span>
+                  <span className="truncate">{ramWord}</span>
                 </div>
-                <div className="metric-mono text-[14px] font-semibold text-ink mt-0.5 whitespace-nowrap">
+                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-ink mt-0.5 truncate">
                   {ramUsed}/{ramTotal} GB
                 </div>
               </div>
 
               <div
-                className="rounded-xl surface-subtle px-3 py-1.5 min-w-[118px]"
+                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[114px]"
                 title={
                   lang === "id"
                     ? "Total kecepatan lalu lintas internet masuk dan keluar"
                     : "Combined download and upload internet speed"
                 }
               >
-                <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1">
+                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     <WifiHigh
                       size={12}
                       weight="regular"
                       className="text-accent-safe"
                     />
-                    <span>Internet</span>
+                    <span className="truncate">Internet</span>
                   </span>
-                  <span>
+                  <span className="hidden sm:inline truncate">
                     {externalCount > 0
                       ? lang === "id"
                         ? "Aktif"
@@ -209,7 +209,7 @@ export function WelcomeQuickStartBanner({
                         : "Idle"}
                   </span>
                 </div>
-                <div className="metric-mono text-[14px] font-semibold text-accent-safe mt-0.5 whitespace-nowrap">
+                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-accent-safe mt-0.5 truncate">
                   {totalNet > 0
                     ? formatBytesPerSec(totalNet)
                     : snapshot.captureMode === "socketTableOnly"
@@ -371,20 +371,20 @@ export function OnboardingGuideModal({
       aria-labelledby="nadios-guide-title"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl surface-modal text-ink overflow-hidden"
+        className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl surface-modal text-ink overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-hairline flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
           <div>
             <h2
               id="nadios-guide-title"
-              className="text-[17px] font-semibold tracking-tight text-ink"
+              className="text-[16px] sm:text-[17px] font-semibold tracking-tight text-ink"
             >
               {lang === "id"
                 ? "Cara Membaca NadiOS dalam 30 Detik"
                 : "Understand NadiOS in 30 Seconds"}
             </h2>
-            <p className="text-[13px] text-body mt-0.5">
+            <p className="text-[12.5px] text-body mt-0.5">
               {lang === "id"
                 ? "Dirancang agar siapa pun bisa memantau kesehatan laptop dan keamanan internet tanpa pusing istilah teknis."
                 : "Built so anyone can check PC health and internet activity without needing network engineering jargon."}
@@ -400,24 +400,24 @@ export function OnboardingGuideModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-4 max-h-[72dvh] overflow-y-auto cockpit-scroll">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto cockpit-scroll flex-1 min-h-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {cards.map((card) => {
               const IconComp = card.icon;
               return (
                 <div
                   key={card.title}
-                  className="p-4 rounded-xl surface-subtle space-y-2"
+                  className="p-3.5 rounded-xl surface-subtle space-y-1.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-xl badge-accent flex items-center justify-center shrink-0">
-                      <IconComp size={16} weight="regular" />
+                    <div className="h-7 w-7 rounded-xl badge-accent flex items-center justify-center shrink-0">
+                      <IconComp size={15} weight="regular" />
                     </div>
-                    <h3 className="text-[14px] font-semibold text-ink">
+                    <h3 className="text-[13.5px] font-semibold text-ink">
                       {card.title}
                     </h3>
                   </div>
-                  <p className="text-[12.5px] leading-relaxed text-body">
+                  <p className="text-[12px] leading-snug text-body">
                     {card.body}
                   </p>
                 </div>
@@ -425,32 +425,32 @@ export function OnboardingGuideModal({
             })}
           </div>
 
-          <div className="rounded-xl surface-subtle p-4 space-y-3">
+          <div className="rounded-xl surface-subtle p-3.5 space-y-2">
             <h3 className="text-[13px] font-semibold text-ink">
               {lang === "id"
                 ? "Kamus Singkat Istilah di Layar"
                 : "Plain-Language Mini Glossary"}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
               {glossary.map((item) => (
                 <div key={item.term} className="space-y-0.5">
                   <div className="font-semibold text-accent-safe">
                     {item.term}
                   </div>
-                  <p className="text-body leading-relaxed">{item.desc}</p>
+                  <p className="text-body leading-snug">{item.desc}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="text-[12px] text-muted-safe">
+          <div className="text-[11.5px] text-muted-safe">
             {lang === "id"
               ? "Pintasan keyboard: [/] Cari aplikasi  [Spasi] Jeda/Putar waktu  [Panah Kiri/Kanan] Mundur 1 detik"
               : "Shortcuts: [/] Search apps  [Space] Pause/Live timeline  [Left/Right] Step 1 second"}
           </div>
         </div>
 
-        <div className="px-6 py-3.5 border-t border-hairline surface-subtle flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3 border-t border-hairline surface-subtle flex flex-wrap items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {

@@ -1,5 +1,4 @@
 import {
-  ArrowCounterClockwise,
   ClockCounterClockwise,
   Export,
   WarningOctagon,
@@ -294,19 +293,26 @@ export function FlightRecorderDock({
               : "15-Minute Time Machine"}
           </span>
 
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap ${
-              mode === "rewind" ? "badge-warn" : "badge-accent"
-            }`}
-          >
-            {mode === "rewind"
-              ? lang === "id"
+          {mode === "rewind" ? (
+            <button
+              type="button"
+              onClick={onReturnToLive}
+              title={
+                lang === "id"
+                  ? "Klik untuk kembali ke pemantauan langsung (Live)"
+                  : "Click to return to live monitoring"
+              }
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap badge-warn cursor-pointer active:scale-[0.98]"
+            >
+              {lang === "id"
                 ? `Mundur ${formatRewindOffset(secondsBack)}`
-                : `Rewind ${formatRewindOffset(secondsBack)}`
-              : lang === "id"
-                ? "Rekam Langsung"
-                : "Recording Live"}
-          </span>
+                : `Rewind ${formatRewindOffset(secondsBack)}`}
+            </button>
+          ) : (
+            <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap badge-accent">
+              {lang === "id" ? "Rekam Langsung" : "Recording Live"}
+            </span>
+          )}
 
           {/* Plain Legend */}
           <div className="hidden xl:flex items-center gap-3 text-[11.5px] text-body ml-1">
@@ -377,19 +383,6 @@ export function FlightRecorderDock({
               <WarningOctagon size={13} weight="regular" />
               <span>
                 {lang === "id" ? "Lompat ke Masalah" : "Jump to Issue"}
-              </span>
-            </button>
-          )}
-
-          {mode === "rewind" && (
-            <button
-              type="button"
-              onClick={onReturnToLive}
-              className="h-7 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
-            >
-              <ArrowCounterClockwise size={13} weight="regular" />
-              <span>
-                {lang === "id" ? "Kembali ke Live" : "Return to Live"}
               </span>
             </button>
           )}

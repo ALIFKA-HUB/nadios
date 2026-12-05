@@ -16,20 +16,20 @@
   --border-strong: rgba(15, 23, 42, 0.16);
   --border-accent: rgba(8, 145, 178, 0.36);
 
-  /* Primary Brand Accent (Locked Signal Cyan Family) */
+  /* Primary Brand Accent (Locked Signal Cyan Family - >=5.8:1 AA even when nested) */
   --accent-signal: #06b6d4;
-  --accent-ink: #0e7490;
+  --accent-ink: #0c5c75;
   --accent-soft-bg: rgba(6, 182, 212, 0.11);
   --accent-soft-border: rgba(8, 145, 178, 0.30);
 
-  /* Semantic Telemetry States ONLY (WCAG AA Verified on Light Surfaces) */
+  /* Semantic Telemetry States ONLY (WCAG AA >=5.9:1 Verified on Tinted Light Surfaces) */
   --status-critical: #e11d48;
-  --danger-ink: #be123c;
+  --danger-ink: #9f1239;
   --danger-soft-bg: rgba(244, 63, 94, 0.09);
   --danger-soft-border: rgba(225, 29, 72, 0.28);
 
   --status-warning: #d97706;
-  --warn-ink: #b45309;
+  --warn-ink: #92400e;
   --warn-soft-bg: rgba(245, 158, 11, 0.12);
   --warn-soft-border: rgba(217, 119, 6, 0.32);
 

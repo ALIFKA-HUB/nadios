@@ -190,7 +190,7 @@ export function FlowInspectorDrawer({
       <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll">
         {activeTab === "seismograph" && (
           <div className="h-full min-h-[240px] flex flex-col">
-            <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between text-[12px]">
+            <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between text-[12px] shrink-0">
               <span className="text-body font-medium">
                 {lang === "id"
                   ? "Instrumen Denyut Jaringan Interaktif"
@@ -200,8 +200,13 @@ export function FlowInspectorDrawer({
                 {lang === "id" ? "GERAKKAN KURSOR" : "HOVER / SCRUB"}
               </span>
             </div>
-            <div className="flex-1 min-h-0 p-2">
-              <HairlineSeismograph compact={false} theme={theme} />
+            <div className="flex-1 min-h-[210px] p-2">
+              <HairlineSeismograph compact={false} theme={theme} lang={lang} />
+            </div>
+            <div className="px-4 py-2.5 border-t border-hairline text-[12px] text-body shrink-0">
+              {lang === "id"
+                ? "Arahkan kursor melintasi 12 bilah rekaman untuk memperbesar jejak lonjakan aktivitas jaringan."
+                : "Move your pointer across the 12 recorded pulse slices to magnify past network spikes."}
             </div>
           </div>
         )}
@@ -310,7 +315,7 @@ export function FlowInspectorDrawer({
                 {/* App Identity & Friendly Explanation */}
                 <div className="rounded-xl surface-subtle p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div
                         className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 ${
                           procMeta.category === "simulation"
@@ -322,11 +327,11 @@ export function FlowInspectorDrawer({
                       >
                         <CategoryIcon size={21} weight="regular" />
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <h3 className="text-[16px] font-semibold text-ink truncate">
                           {procMeta.displayName}
                         </h3>
-                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium badge-accent mt-0.5">
+                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium badge-accent mt-0.5 max-w-full truncate">
                           {procMeta.roleLabel}
                         </span>
                       </div>

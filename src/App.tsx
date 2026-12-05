@@ -234,6 +234,17 @@ export default function App() {
     });
   };
 
+  const handleToggleSimulation = () => {
+    const turningOn = !engine.snapshot.simulationActive;
+    if (turningOn) {
+      userPickedPidRef.current = false;
+      if (workspaceView === "overview") {
+        setOverviewRightPane("radarSummary");
+      }
+    }
+    void engine.toggleSimulation();
+  };
+
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -331,7 +342,7 @@ export default function App() {
         snapshot={engine.snapshot}
         mode={engine.mode}
         onToggleMask={() => void engine.togglePrivacyMask()}
-        onToggleSimulation={() => void engine.toggleSimulation()}
+        onToggleSimulation={handleToggleSimulation}
         onElevate={() => void engine.elevatePrivileges()}
         onOpenQuarantineTab={handleOpenQuarantineTab}
         lang={lang}
@@ -530,34 +541,69 @@ export default function App() {
 
                 {overviewRightPane === "radarSummary" ? (
                   <div className="flex-1 min-h-0 flex flex-col">
-                    <div className="flex-1 min-h-[180px]">
-                      <WorldRadarMap
-                        flows={engine.snapshot.flows}
-                        selectedPid={effectiveSelectedPid}
-                        onSelectPid={handleSelectPid}
-                        captureMode={engine.snapshot.captureMode}
-                        lang={lang}
-                        theme={theme}
-                        embedded
-                      />
-                    </div>
-                    <div className="border-t border-hairline max-h-[45%] overflow-y-auto cockpit-scroll">
-                      <ProtocolAnomalyPanel
-                        protocolTotals={engine.snapshot.protocolTotals}
-                        alerts={engine.snapshot.alerts}
-                        onInspectPid={handleSelectPid}
-                        onQuarantine={(exePath, name) =>
-                          void engine.quarantineExe(exePath, name)
-                        }
-                        isElevated={isElevated}
-                        onElevate={() => void engine.elevatePrivileges()}
-                        lang={lang}
-                        detailMode={detailMode}
-                        theme={theme}
-                        embedded
-                        compactSeismograph={false}
-                      />
-                    </div>
+                    {engine.snapshot.alerts.length > 0 ? (
+                      <>
+                        <div className="shrink-0 max-h-[68%] overflow-y-auto cockpit-scroll border-b border-hairline">
+                          <ProtocolAnomalyPanel
+                            protocolTotals={engine.snapshot.protocolTotals}
+                            alerts={engine.snapshot.alerts}
+                            onInspectPid={handleSelectPid}
+                            onQuarantine={(exePath, name) =>
+                              void engine.quarantineExe(exePath, name)
+                            }
+                            isElevated={isElevated}
+                            onElevate={() => void engine.elevatePrivileges()}
+                            lang={lang}
+                            detailMode={detailMode}
+                            theme={theme}
+                            embedded
+                            compactSeismograph={false}
+                          />
+                        </div>
+                        <div className="flex-1 min-h-[96px]">
+                          <WorldRadarMap
+                            flows={engine.snapshot.flows}
+                            selectedPid={effectiveSelectedPid}
+                            onSelectPid={handleSelectPid}
+                            captureMode={engine.snapshot.captureMode}
+                            lang={lang}
+                            theme={theme}
+                            embedded
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex-1 min-h-[160px]">
+                          <WorldRadarMap
+                            flows={engine.snapshot.flows}
+                            selectedPid={effectiveSelectedPid}
+                            onSelectPid={handleSelectPid}
+                            captureMode={engine.snapshot.captureMode}
+                            lang={lang}
+                            theme={theme}
+                            embedded
+                          />
+                        </div>
+                        <div className="shrink-0 border-t border-hairline max-h-[45%] overflow-y-auto cockpit-scroll">
+                          <ProtocolAnomalyPanel
+                            protocolTotals={engine.snapshot.protocolTotals}
+                            alerts={engine.snapshot.alerts}
+                            onInspectPid={handleSelectPid}
+                            onQuarantine={(exePath, name) =>
+                              void engine.quarantineExe(exePath, name)
+                            }
+                            isElevated={isElevated}
+                            onElevate={() => void engine.elevatePrivileges()}
+                            lang={lang}
+                            detailMode={detailMode}
+                            theme={theme}
+                            embedded
+                            compactSeismograph={false}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div className="flex-1 min-h-0">
@@ -689,7 +735,7 @@ export default function App() {
         lang={lang}
         simulationActive={engine.snapshot.simulationActive}
         onClose={() => setGuideOpen(false)}
-        onToggleSimulation={() => void engine.toggleSimulation()}
+        onToggleSimulation={handleToggleSimulation}
       />
     </div>
   );
