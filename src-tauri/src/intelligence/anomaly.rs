@@ -235,3 +235,107 @@ impl AnomalyDetector {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::AppProtocol;
+
+    fn sample_proc(pid: u32, cpu: f32, mem_mb: u64, up_bps: u64) -> ProcessSummary {
+        ProcessSummary {
+            pid,
+            name: "worker_node.exe".to_string(),
+            exe_path: r"C:\Tools\worker_node.exe".to_string(),
+            cpu_percent: cpu,
+            memory_bytes: mem_mb * 1024 * 1024,
+            net_up_bytes_per_sec: up_bps,
+            net_down_bytes_per_sec: 0,
+            total_session_bytes: up_bps,
+            active_sockets: 1,
+            is_protected: false,
+            is_quarantined: false,
+            primary_domain: None,
+            primary_country: Some("DE".to_string()),
+            protocol_breakdown: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn triggers_sustained_cpu_spike_memory_surge_and_idle_exfiltration() {
+        let mut detector = AnomalyDetector::new();
+        let high_cpu = vec![sample_proc(4100, 72.0, 200, 0)];
+
+        for tick in 1..=4 {
+            let alerts = detector.evaluate(tick, tick * 1_000, 0, &high_cpu, &[]);
+            assert!(alerts.is_empty(), "CPU spike should require 5 sustained ticks");
+        }
+        let alerts_tick5 = detector.evaluate(5, 5_000, 0, &high_cpu, &[]);
+        assert_eq!(alerts_tick5.len(), 1);
+        assert_eq!(alerts_tick5[0].kind, AnomalyKind::CpuSpike);
+
+        // Memory surge (> 2.5 GiB with >= 512 MiB jump)
+        let surged_mem = vec![sample_proc(4100, 12.0, 2800, 0)];
+        let mem_alerts = detector.evaluate(6, 6_000, 0, &surged_mem, &[]);
+        assert!(mem_alerts.iter().any(|a| a.kind == AnomalyKind::MemorySurge));
+
+        // Idle data exfiltration
+        let exfil = vec![sample_proc(4200, 8.0, 120, 420_000)];
+        let idle_alerts = detector.evaluate(7, 7_000, 185, &exfil, &[]);
+        assert_eq!(idle_alerts.len(), 1);
+        assert_eq!(idle_alerts[0].kind, AnomalyKind::IdleExfiltration);
+        assert_eq!(idle_alerts[0].severity, AlertSeverity::Critical);
+    }
+
+    #[test]
+    fn deduplicates_alerts_for_60_seconds_and_ignores_lan_ports() {
+        let mut detector = AnomalyDetector::new();
+        let proc_list = vec![sample_proc(5001, 5.0, 128, 300_000)];
+        let lan_flow = ConnectionFlow {
+            flow_id: "lan-1".to_string(),
+            pid: 5001,
+            process_name: "worker_node.exe".to_string(),
+            protocol: AppProtocol::RawTcp,
+            transport: "TCP".to_string(),
+            local_addr: "192.168.1.10".to_string(),
+            local_port: 51000,
+            remote_addr: "192.168.1.50".to_string(),
+            remote_port: 4444,
+            domain: None,
+            country_code: "LAN".to_string(),
+            country_name: "Local Network".to_string(),
+            lat: -6.2,
+            lon: 106.8,
+            is_private: true,
+            bytes_up_per_sec: 50_000,
+            bytes_down_per_sec: 0,
+            total_bytes: 50_000,
+            is_flagged: false,
+        };
+        let public_c2_flow = ConnectionFlow {
+            flow_id: "pub-1".to_string(),
+            remote_addr: "185.220.101.34".to_string(),
+            country_code: "DE".to_string(),
+            country_name: "Germany".to_string(),
+            is_private: false,
+            ..lan_flow.clone()
+        };
+
+        // LAN flow should not raise UncommonPort
+        assert!(detector.evaluate(1, 1_000, 10, &proc_list, &[lan_flow]).is_empty());
+
+        // Public flow raises UncommonPort at t = 1_000 ms
+        let first = detector.evaluate(2, 1_000, 10, &proc_list, &[public_c2_flow.clone()]);
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].kind, AnomalyKind::UncommonPort);
+        assert_eq!(first[0].severity, AlertSeverity::Critical);
+
+        // Suppressed within 60s window
+        let suppressed = detector.evaluate(3, 45_000, 10, &proc_list, &[public_c2_flow.clone()]);
+        assert!(suppressed.is_empty());
+
+        // Emitted again after 60s cooldown expires
+        let re_emitted = detector.evaluate(4, 61_001, 10, &proc_list, &[public_c2_flow]);
+        assert_eq!(re_emitted.len(), 1);
+    }
+}
+
