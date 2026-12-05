@@ -79,7 +79,7 @@ export function TopTelemetryBar({
     {
       id: "radar",
       labelId: "Peta",
-      labelEn: "World Map",
+      labelEn: "Map",
       icon: GlobeHemisphereEast,
     },
     {
@@ -91,9 +91,9 @@ export function TopTelemetryBar({
   ];
 
   return (
-    <header className="h-[52px] shrink-0 surface-panel border-b border-white/[0.08] px-3 flex items-center justify-between gap-2.5 select-none">
+    <header className="h-[48px] shrink-0 surface-panel border-b border-white/[0.08] px-3 flex items-center justify-between gap-2 select-none overflow-hidden">
       {/* Brand + Workspace View Switcher + Health Pill */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 shrink-0">
         <div className="flex items-center gap-2 shrink-0">
           <svg
             width="24"
@@ -128,11 +128,9 @@ export function TopTelemetryBar({
               strokeLinejoin="round"
             />
           </svg>
-          <div className="leading-tight">
-            <span className="block text-[13px] font-semibold tracking-tight text-[#f4f4f5] whitespace-nowrap">
-              NadiOS
-            </span>
-          </div>
+          <span className="text-[13px] font-semibold tracking-tight text-[#f4f4f5] whitespace-nowrap">
+            NadiOS
+          </span>
         </div>
 
         {/* Workspace Switcher */}
@@ -152,7 +150,7 @@ export function TopTelemetryBar({
                   type="button"
                   onClick={() => onChangeWorkspaceView(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`h-7 px-2.5 rounded-[5px] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors active:scale-[0.98] ${
+                  className={`h-7 px-2 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors active:scale-[0.98] ${
                     active
                       ? "bg-[#161b22] text-[#f4f4f5] border border-white/[0.14]"
                       : "text-[#94a3b8] hover:text-[#f4f4f5] border border-transparent"
@@ -161,7 +159,7 @@ export function TopTelemetryBar({
                   <IconComp
                     size={13}
                     weight="regular"
-                    className={active ? "text-[#06b6d4]" : "text-[#64748b]"}
+                    className={active ? "text-[#06b6d4]" : "text-[#7c8ca1]"}
                   />
                   <span>{lang === "id" ? item.labelId : item.labelEn}</span>
                 </button>
@@ -173,11 +171,11 @@ export function TopTelemetryBar({
         {/* Instant Human Health Pill */}
         {mode === "rewind" ? (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/45"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/45"
             title={
               lang === "id"
-                ? "Sedang melihat rekaman masa lalu (klik Kembali ke Live di bawah untuk kondisi sekarang)"
-                : "Viewing past recorded state (click Return to Live below for real-time)"
+                ? "Sedang melihat rekaman masa lalu"
+                : "Viewing past recorded state"
             }
           >
             <span className="metric-mono">
@@ -185,7 +183,7 @@ export function TopTelemetryBar({
             </span>
           </span>
         ) : alertCount > 0 ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45">
+          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45">
             <ShieldWarning size={13} weight="regular" />
             <span className="metric-mono">
               {lang === "id"
@@ -195,7 +193,7 @@ export function TopTelemetryBar({
           </span>
         ) : (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-[#06b6d4]/14 text-[#06b6d4] border border-[#06b6d4]/40"
             title={
               lang === "id"
                 ? "Pemantauan langsung berjalan setiap 1 detik tanpa aktivitas mencurigakan"
@@ -216,8 +214,8 @@ export function TopTelemetryBar({
             onClick={onElevate}
             title={
               lang === "id"
-                ? "Mode Standar aktif. Klik untuk membuka ulang sebagai Administrator agar kecepatan KB/s tiap aplikasi dan nama situs terbaca penuh."
-                : "Standard Mode active. Relaunch as Administrator to unlock per-app KB/s speed meters and full domain names."
+                ? "Mode Standar aktif. Klik untuk membuka ulang sebagai Administrator agar kecepatan KB/s tiap aplikasi, nama situs, dan Firewall aktif penuh."
+                : "Standard Mode active. Relaunch as Administrator to unlock per-app KB/s speed meters, full domain names, and Firewall blocking."
             }
             className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] transition-colors"
           >
@@ -237,8 +235,8 @@ export function TopTelemetryBar({
         )}
       </div>
 
-      {/* Friendly System Gauges */}
-      <div className="hidden lg:flex items-center gap-3 text-[11px] text-[#94a3b8] shrink-0">
+      {/* Friendly System Gauges (Shown from xl 1280px+ so 1024px never collides) */}
+      <div className="hidden xl:flex items-center gap-2.5 text-[11px] text-[#94a3b8] min-w-0 overflow-hidden">
         <div
           className="flex items-center gap-1.5 whitespace-nowrap"
           title={
@@ -247,13 +245,13 @@ export function TopTelemetryBar({
               : "Total PC processor (CPU) load right now"
           }
         >
-          <span className="text-[#64748b]">CPU</span>
-          <span className="metric-mono text-[#f4f4f5] font-medium w-[44px] text-right">
+          <span className="text-[#7c8ca1]">CPU</span>
+          <span className="metric-mono text-[#f4f4f5] font-medium w-[42px] text-right">
             {snapshot.systemCpuPercent.toFixed(1)}%
           </span>
         </div>
 
-        <span className="h-3 w-px bg-white/[0.08]" aria-hidden="true" />
+        <span className="h-3 w-px bg-white/[0.08] shrink-0" aria-hidden="true" />
 
         <div
           className="flex items-center gap-1.5 whitespace-nowrap"
@@ -263,26 +261,23 @@ export function TopTelemetryBar({
               : "Used system RAM out of total installed memory"
           }
         >
-          <span className="text-[#64748b]">RAM</span>
+          <span className="text-[#7c8ca1]">RAM</span>
           <span className="metric-mono text-[#f4f4f5] font-medium">
             {ramUsed}/{ramTotal} GB
           </span>
         </div>
 
-        <span
-          className="hidden xl:inline-block h-3 w-px bg-white/[0.08]"
-          aria-hidden="true"
-        />
+        <span className="h-3 w-px bg-white/[0.08] shrink-0" aria-hidden="true" />
 
         <div
-          className="hidden xl:flex items-center gap-1.5 whitespace-nowrap"
+          className="flex items-center gap-1.5 whitespace-nowrap"
           title={
             lang === "id"
               ? "Total lalu lintas internet masuk dan keluar saat ini"
               : "Combined active download and upload throughput"
           }
         >
-          <span className="text-[#64748b]">Internet</span>
+          <span className="text-[#7c8ca1]">Internet</span>
           <span className="metric-mono text-[#06b6d4] font-medium">
             {totalNet > 0
               ? formatBytesPerSec(totalNet)
@@ -297,7 +292,7 @@ export function TopTelemetryBar({
         {detailMode === "technical" && (
           <>
             <span
-              className="hidden 2xl:inline-block h-3 w-px bg-white/[0.08]"
+              className="hidden 2xl:inline-block h-3 w-px bg-white/[0.08] shrink-0"
               aria-hidden="true"
             />
             <div
@@ -308,7 +303,7 @@ export function TopTelemetryBar({
                   : "Keyboard & mouse idle duration used by idle exfiltration detector"
               }
             >
-              <span className="text-[#64748b]">Diam</span>
+              <span className="text-[#7c8ca1]">Diam</span>
               <span
                 className={`metric-mono ${
                   snapshot.userIdleSeconds >= 180
@@ -331,7 +326,7 @@ export function TopTelemetryBar({
           }
         >
           <Cpu size={12} weight="regular" className="text-[#06b6d4]" />
-          <span className="text-[#64748b]">
+          <span className="text-[#7c8ca1]">
             {lang === "id" ? "Beban App" : "App CPU"}
           </span>
           <span className="metric-mono text-[#06b6d4]">
@@ -351,7 +346,7 @@ export function TopTelemetryBar({
               ? "Sembunyikan angka alamat IP rumahmu agar aman saat rekam layar atau screenshot"
               : "Mask your IP addresses so screenshots and livestreams stay private"
           }
-          className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+          className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
             snapshot.privacyMaskEnabled
               ? "bg-[#06b6d4]/14 border-[#06b6d4]/45 text-[#06b6d4]"
               : "bg-[#161b22] border-white/[0.12] text-[#94a3b8] hover:text-[#f4f4f5]"
@@ -389,32 +384,34 @@ export function TopTelemetryBar({
                 ? "Stop Simulasi"
                 : "Stop Demo"
               : lang === "id"
-                ? "Simulasi Uji"
-                : "Demo Test"}
+                ? "Simulasi Aman"
+                : "Safe Demo"}
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenQuarantineTab}
-          title={
-            lang === "id"
-              ? "Lihat dan buka kembali aplikasi yang internetnya sedang diblokir oleh NadiOS"
-              : "View and unblock apps currently restricted in Windows Firewall"
-          }
-          className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
-            quarantineCount > 0
-              ? "bg-[#f43f5e]/15 border-[#f43f5e]/50 text-[#f43f5e]"
-              : "bg-[#161b22] border-white/[0.12] text-[#94a3b8] hover:text-[#f4f4f5]"
-          }`}
-        >
-          <LockKey size={13} weight="regular" />
-          <span className="metric-mono">
-            {lang === "id"
-              ? `Blokir (${quarantineCount})`
-              : `Blocked (${quarantineCount})`}
-          </span>
-        </button>
+        {(quarantineCount > 0 || workspaceView === "radar") && (
+          <button
+            type="button"
+            onClick={onOpenQuarantineTab}
+            title={
+              lang === "id"
+                ? "Lihat dan buka kembali aplikasi yang internetnya sedang diblokir oleh NadiOS"
+                : "View and unblock apps currently restricted in Windows Firewall"
+            }
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+              quarantineCount > 0
+                ? "bg-[#f43f5e]/15 border-[#f43f5e]/50 text-[#f43f5e]"
+                : "bg-[#161b22] border-white/[0.12] text-[#94a3b8] hover:text-[#f4f4f5]"
+            }`}
+          >
+            <LockKey size={13} weight="regular" />
+            <span className="metric-mono">
+              {lang === "id"
+                ? `Blokir (${quarantineCount})`
+                : `Blocked (${quarantineCount})`}
+            </span>
+          </button>
+        )}
 
         {onToggleDetailMode && (
           <button
@@ -433,7 +430,7 @@ export function TopTelemetryBar({
             }`}
           >
             <SlidersHorizontal size={13} weight="regular" />
-            <span className="hidden xl:inline">
+            <span className="hidden lg:inline">
               {detailMode === "technical"
                 ? lang === "id"
                   ? "Teknis"
@@ -473,7 +470,7 @@ export function TopTelemetryBar({
             className="h-7 px-2 rounded-md bg-[#161b22] border border-white/[0.12] text-[#06b6d4] hover:border-[#06b6d4]/55 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap"
           >
             <Question size={14} weight="regular" />
-            <span className="hidden 2xl:inline text-[#f4f4f5]">
+            <span className="hidden lg:inline text-[#f4f4f5]">
               {lang === "id" ? "Panduan" : "Guide"}
             </span>
           </button>

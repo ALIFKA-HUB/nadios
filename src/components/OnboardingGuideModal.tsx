@@ -1,9 +1,7 @@
 import {
   ClockCounterClockwise,
   GlobeHemisphereEast,
-  Info,
   Lightning,
-  Question,
   ShieldCheck,
   ShieldWarning,
   Sparkle,
@@ -16,11 +14,7 @@ interface WelcomeQuickStartBannerProps {
   lang: UiLanguage;
   headline: string;
   hasAlerts: boolean;
-  simulationActive: boolean;
   isElevated: boolean;
-  onToggleSimulation: () => void;
-  onOpenGuide: () => void;
-  onElevate: () => void;
   onDismiss: () => void;
 }
 
@@ -28,37 +22,33 @@ export function WelcomeQuickStartBanner({
   lang,
   headline,
   hasAlerts,
-  simulationActive,
   isElevated,
-  onToggleSimulation,
-  onOpenGuide,
-  onElevate,
   onDismiss,
 }: WelcomeQuickStartBannerProps) {
   return (
     <div
-      className={`shrink-0 border-b px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-[12px] ${
+      className={`shrink-0 border-b px-3.5 py-1.5 flex items-center justify-between gap-2.5 text-[12px] ${
         hasAlerts
           ? "bg-[#f43f5e]/10 border-b-[#f43f5e]/35 border-l-2 border-l-[#f43f5e]"
           : "bg-[#0f1216] border-b-white/[0.08] border-l-2 border-l-[#06b6d4]"
       }`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         {hasAlerts ? (
           <ShieldWarning
-            size={16}
+            size={15}
             weight="regular"
             className="text-[#f43f5e] shrink-0"
           />
         ) : (
           <Sparkle
-            size={16}
+            size={15}
             weight="regular"
             className="text-[#06b6d4] shrink-0"
           />
         )}
-        <div className="min-w-0">
-          <span className="font-medium text-[#f4f4f5] mr-2">
+        <div className="min-w-0 truncate">
+          <span className="font-medium text-[#f4f4f5] mr-1.5">
             {hasAlerts
               ? lang === "id"
                 ? "Perhatian Keamanan:"
@@ -68,76 +58,33 @@ export function WelcomeQuickStartBanner({
                 : "Live Summary:"}
           </span>
           <span className="text-[#94a3b8]">{headline}</span>
-          {!isElevated && !simulationActive && (
-            <span className="hidden xl:inline text-[#64748b] ml-2">
-              {lang === "id"
-                ? "(Mode Standar aktif: klik Mode Admin di atas jika ingin melihat angka KB/s tiap aplikasi)"
-                : "(Standard Mode active: click Admin Mode above for per-app KB/s speed meters)"}
-            </span>
-          )}
+          <span className="hidden xl:inline text-[#7c8ca1] ml-2">
+            {!isElevated
+              ? lang === "id"
+                ? "(Mode Standar aktif: klik Mode Admin di atas untuk kecepatan KB/s & Firewall)"
+                : "(Standard Mode active: click Admin Mode above for KB/s meters & Firewall)"
+              : lang === "id"
+                ? "(Klik garis peta atau nama aplikasi untuk melihat detail tujuan)"
+                : "(Click any map arc or app row to inspect its destination)"}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onToggleSimulation}
-          className={`h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap ${
-            simulationActive
-              ? "bg-[#f43f5e] text-[#09090b] hover:bg-[#fb7185]"
-              : "bg-[#06b6d4] text-[#09090b] hover:bg-[#22d3ee]"
-          }`}
-        >
-          <Lightning size={13} weight="regular" />
-          <span>
-            {simulationActive
-              ? lang === "id"
-                ? "Matikan Simulasi"
-                : "Stop Demo Sim"
-              : lang === "id"
-                ? "Coba Simulasi Aman"
-                : "Try Safe Demo"}
-          </span>
-        </button>
-
-        {!isElevated && (
-          <button
-            type="button"
-            onClick={onElevate}
-            className="hidden sm:inline-flex h-7 px-2.5 rounded-md bg-[#161b22] border border-[#f59e0b]/40 text-[#f59e0b] text-[11px] font-medium items-center gap-1.5 cursor-pointer hover:bg-[#f59e0b]/12 active:scale-[0.98] transition-colors whitespace-nowrap"
-          >
-            <Info size={13} weight="regular" />
-            <span>
-              {lang === "id" ? "Buka Detail Admin" : "Enable Admin Detail"}
-            </span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onOpenGuide}
-          className="h-7 px-2.5 rounded-md bg-[#161b22] border border-white/[0.14] text-[#f4f4f5] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:border-[#06b6d4]/50 active:scale-[0.98] transition-colors whitespace-nowrap"
-        >
-          <Question size={13} weight="regular" className="text-[#06b6d4]" />
-          <span>{lang === "id" ? "Cara Pakai" : "Quick Guide"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={
-            lang === "id" ? "Sembunyikan bilah sambutan" : "Hide welcome bar"
-          }
-          title={
-            lang === "id"
-              ? "Sembunyikan (bisa dibuka lagi lewat tombol Panduan)"
-              : "Hide banner (reopen anytime via Guide)"
-          }
-          className="h-7 w-7 rounded-md bg-transparent text-[#94a3b8] hover:text-[#f4f4f5] hover:bg-[#161b22] inline-flex items-center justify-center cursor-pointer transition-colors"
-        >
-          <X size={14} weight="regular" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label={
+          lang === "id" ? "Sembunyikan bilah sambutan" : "Hide welcome bar"
+        }
+        title={
+          lang === "id"
+            ? "Sembunyikan ringkasan (buka Panduan di kanan atas kapan saja)"
+            : "Hide summary bar (open Guide at top-right anytime)"
+        }
+        className="h-6 w-6 rounded-md bg-transparent text-[#94a3b8] hover:text-[#f4f4f5] hover:bg-[#161b22] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+      >
+        <X size={14} weight="regular" />
+      </button>
     </div>
   );
 }
@@ -340,7 +287,7 @@ export function OnboardingGuideModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748b]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7c8ca1]">
             <span>
               {lang === "id"
                 ? "Pintasan keyboard: [/] Cari aplikasi  [Spasi] Jeda/Putar waktu  [Panah Kiri/Kanan] Mundur 1 detik"
@@ -362,11 +309,11 @@ export function OnboardingGuideModal({
             <span>
               {simulationActive
                 ? lang === "id"
-                  ? "Matikan Simulasi Latihan"
-                  : "Stop Safe Simulation"
+                  ? "Stop Simulasi"
+                  : "Stop Demo"
                 : lang === "id"
-                  ? "Praktikkan dengan Simulasi Aman"
-                  : "Practice with Safe Demo"}
+                  ? "Simulasi Aman"
+                  : "Safe Demo"}
             </span>
           </button>
 
