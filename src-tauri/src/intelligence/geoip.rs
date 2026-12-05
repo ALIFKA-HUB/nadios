@@ -200,7 +200,7 @@ pub fn lookup_ip(ip: IpAddr) -> GeoMatch {
 fn regional_fallback_v4(ip: Ipv4Addr) -> GeoMatch {
     let first = ip.octets()[0];
     match first {
-        1..=76 | 96..=100 | 104..=108 | 128..=175 | 198..=199 | 204..=209 | 216 => GeoMatch {
+        1..=76 | 96..=100 | 104..=108 | 128..=140 | 142..=144 | 146..=175 | 198..=199 | 204..=209 | 216 => GeoMatch {
             country_code: "US",
             country_name: "United States",
             lat: 38.9072,
@@ -230,3 +230,54 @@ fn regional_fallback_v4(ip: Ipv4Addr) -> GeoMatch {
         },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::Ipv6Addr;
+
+    #[test]
+    fn embedded_cidr_table_is_strictly_sorted_and_non_overlapping() {
+        for pair in GEOIP_V4_TABLE.windows(2) {
+            assert!(
+                pair[0].end < pair[1].start,
+                "CIDR overlap or misorder between {:?} and {:?}",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    #[test]
+    fn filters_private_lan_and_resolves_public_geoip_blocks() {
+        for ip in [
+            IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)),
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)),
+            IpAddr::V4(Ipv4Addr::new(172, 16, 4, 2)),
+            IpAddr::V4(Ipv4Addr::new(192, 168, 1, 20)),
+            IpAddr::V4(Ipv4Addr::new(169, 254, 10, 1)),
+            IpAddr::V6(Ipv6Addr::LOCALHOST),
+        ] {
+            let m = lookup_ip(ip);
+            assert!(m.is_private, "{ip} must be classified private");
+            assert_eq!(m.country_code, "LAN");
+        }
+
+        let cf = lookup_ip(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1)));
+        assert!(!cf.is_private);
+        assert_eq!(cf.country_code, "AU");
+
+        let sg = lookup_ip(IpAddr::V4(Ipv4Addr::new(162, 159, 130, 232)));
+        assert!(!sg.is_private);
+        assert_eq!(sg.country_code, "SG");
+
+        let id = lookup_ip(IpAddr::V4(Ipv4Addr::new(114, 122, 88, 42)));
+        assert!(!id.is_private);
+        assert_eq!(id.country_code, "ID");
+
+        let gh = lookup_ip(IpAddr::V4(Ipv4Addr::new(140, 82, 121, 6)));
+        assert!(!gh.is_private);
+        assert_eq!(gh.country_code, "US");
+    }
+}
+
