@@ -12,28 +12,46 @@ export function HairlineSeismograph({ compact = true }: HairlineSeismographProps
   :root, :root[data-theme="dark"] {
     --ground: #0f1216 !important;
     --ink: #e4e4e7 !important;
-    --muted: #64748b !important;
+    --muted: #7c8ca1 !important;
     --line: rgba(255, 255, 255, 0.08) !important;
   }
   html, body {
     background: #0f1216 !important;
     margin: 0 !important;
-    padding: ${compact ? "4px 6px" : "8px 10px"} !important;
+    padding: ${compact ? "2px 4px" : "6px 8px"} !important;
     min-height: 0 !important;
     height: 100% !important;
+    width: 100% !important;
     overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
   main {
     max-width: 100% !important;
     width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
   .plate {
-    border-radius: 0 !important;
+    border-radius: 6px !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
     background: #09090b !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   [data-hairline] {
     --hl-hi: #06b6d4 !important;
+    height: 100% !important;
+    width: auto !important;
+    max-width: 100% !important;
+    aspect-ratio: 5 / 4 !important;
+    margin: 0 auto !important;
   }
   ${compact ? ".controls, #means, #rules { display: none !important; }" : ""}
 </style>
