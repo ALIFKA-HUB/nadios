@@ -136,25 +136,26 @@ export function ProcessArteriesTable({
   return (
     <section className="h-full bg-[#09090b] flex flex-col min-h-0">
       {/* Friendly Filter & Search Header */}
-      <div className="px-3.5 py-2 border-b border-white/[0.08] surface-panel flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="px-3 py-1.5 border-b border-white/[0.08] surface-panel flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           <TerminalWindow
-            size={16}
+            size={15}
             weight="regular"
             className="text-[#06b6d4] shrink-0"
           />
           <h2 className="text-[13px] font-semibold tracking-tight text-[#f4f4f5] whitespace-nowrap">
-            {lang === "id"
-              ? "Daftar Aplikasi & Pemakaian Internet"
-              : "Running Apps & Internet Usage"}
+            {lang === "id" ? "Aplikasi Aktif" : "Running Apps"}
+            <span className="hidden 2xl:inline">
+              {lang === "id" ? " & Pemakaian Internet" : " & Internet Usage"}
+            </span>
           </h2>
 
-          {/* Beginner Quick Filter Pills */}
-          <div className="hidden xl:flex items-center gap-1 ml-1">
+          {/* Beginner Quick Filter Buttons (Visible across desktop widths, rounded-md lock) */}
+          <div className="hidden md:flex items-center gap-1 ml-1">
             <button
               type="button"
               onClick={() => setQuickFilter("all")}
-              className={`h-6 px-2 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
                 quickFilter === "all"
                   ? "bg-[#06b6d4] text-[#09090b]"
                   : "bg-[#161b22] text-[#94a3b8] hover:text-[#f4f4f5] border border-white/[0.08]"
@@ -167,15 +168,13 @@ export function ProcessArteriesTable({
             <button
               type="button"
               onClick={() => setQuickFilter("online")}
-              className={`h-6 px-2 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
                 quickFilter === "online"
                   ? "bg-[#06b6d4] text-[#09090b]"
                   : "bg-[#161b22] text-[#94a3b8] hover:text-[#f4f4f5] border border-white/[0.08]"
               }`}
             >
-              {lang === "id"
-                ? `Pakai Internet (${counts.online})`
-                : `Online (${counts.online})`}
+              {`Online (${counts.online})`}
             </button>
             <button
               type="button"
@@ -185,7 +184,7 @@ export function ProcessArteriesTable({
                   ? "Sembunyikan komponen internal Windows agar fokus pada aplikasi yang kamu buka"
                   : "Hide internal Windows system services to focus on user apps"
               }
-              className={`h-6 px-2 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
                 quickFilter === "myApps"
                   ? "bg-[#06b6d4] text-[#09090b]"
                   : "bg-[#161b22] text-[#94a3b8] hover:text-[#f4f4f5] border border-white/[0.08]"
@@ -199,7 +198,7 @@ export function ProcessArteriesTable({
               <button
                 type="button"
                 onClick={() => setQuickFilter("attention")}
-                className={`h-6 px-2 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                className={`h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap active:scale-[0.98] ${
                   quickFilter === "attention"
                     ? "bg-[#f43f5e] text-[#09090b]"
                     : "bg-[#f43f5e]/15 text-[#f43f5e] border border-[#f43f5e]/45"
@@ -213,12 +212,12 @@ export function ProcessArteriesTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           <label className="relative flex items-center">
             <MagnifyingGlass
               size={13}
               weight="regular"
-              className="absolute left-2.5 text-[#64748b] pointer-events-none"
+              className="absolute left-2 text-[#7c8ca1] pointer-events-none"
             />
             <input
               ref={searchInputRef}
@@ -227,19 +226,19 @@ export function ProcessArteriesTable({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={
                 lang === "id"
-                  ? "Cari aplikasi, situs, negara (/)"
-                  : "Search app, website, country (/)"
+                  ? "Cari aplikasi, situs (/)"
+                  : "Search app, site (/)"
               }
               aria-label={
                 lang === "id"
                   ? "Cari aplikasi aktif"
                   : "Filter running applications"
               }
-              className="h-7 w-48 lg:w-56 pl-7 pr-2 rounded-md bg-[#09090b] border border-white/[0.14] text-[11px] text-[#f4f4f5] placeholder:text-[#64748b] focus:outline-none focus:border-[#06b6d4]"
+              className="h-7 w-36 xl:w-52 pl-6 pr-2 rounded-md bg-[#09090b] border border-white/[0.14] text-[11px] text-[#f4f4f5] placeholder:text-[#7c8ca1] focus:outline-none focus:border-[#06b6d4]"
             />
           </label>
 
-          <div className="flex items-center gap-1 bg-[#09090b] border border-white/[0.14] rounded-md px-2 h-7">
+          <div className="flex items-center gap-1 bg-[#09090b] border border-white/[0.14] rounded-md px-1.5 h-7">
             <ArrowsDownUp
               size={12}
               weight="regular"
@@ -260,10 +259,10 @@ export function ProcessArteriesTable({
                 {lang === "id" ? "Urut: CPU" : "Sort: CPU"}
               </option>
               <option value="ram" className="bg-[#0f1216]">
-                {lang === "id" ? "Urut: Memori RAM" : "Sort: RAM"}
+                {lang === "id" ? "Urut: RAM" : "Sort: RAM"}
               </option>
               <option value="quota" className="bg-[#0f1216]">
-                {lang === "id" ? "Urut: Total Kuota" : "Sort: Session Quota"}
+                {lang === "id" ? "Urut: Kuota" : "Sort: Quota"}
               </option>
             </select>
           </div>
@@ -276,28 +275,30 @@ export function ProcessArteriesTable({
           <thead className="sticky top-0 z-10 bg-[#0f1216] border-b border-white/[0.08] text-[11px] text-[#94a3b8]">
             <tr>
               {detailMode === "technical" && (
-                <th className="py-2 px-3 font-medium w-[68px]">PID</th>
+                <th className="py-2 px-2.5 font-medium w-[62px] whitespace-nowrap">
+                  PID
+                </th>
               )}
-              <th className="py-2 px-3.5 font-medium">
+              <th className="py-2 px-3 font-medium">
                 {lang === "id"
                   ? "Aplikasi & Aktivitas Saat Ini"
                   : "Application & Current Activity"}
               </th>
-              <th className="py-2 px-2.5 font-medium hidden lg:table-cell w-[135px]">
+              <th className="py-2 px-2 font-medium hidden xl:table-cell w-[124px] whitespace-nowrap">
                 {lang === "id" ? "Tujuan" : "Location"}
               </th>
-              <th className="py-2 px-2.5 font-medium text-right w-[124px]">
-                {lang === "id" ? "Internet" : "Internet"}
+              <th className="py-2 px-2.5 font-medium text-right w-[108px] whitespace-nowrap">
+                Internet
               </th>
-              <th className="py-2 px-2.5 font-medium text-right w-[74px]">
+              <th className="py-2 px-2 font-medium text-right w-[64px] whitespace-nowrap">
                 CPU
               </th>
-              <th className="py-2 px-3.5 font-medium text-right w-[88px]">
+              <th className="py-2 px-3 font-medium text-right w-[84px] whitespace-nowrap">
                 RAM
               </th>
               {detailMode === "technical" && (
-                <th className="py-2 px-3 font-medium text-right w-[92px] hidden xl:table-cell">
-                  {lang === "id" ? "Total Kuota" : "Quota"}
+                <th className="py-2 px-2.5 font-medium text-right w-[88px] hidden xl:table-cell whitespace-nowrap">
+                  {lang === "id" ? "Kuota" : "Quota"}
                 </th>
               )}
             </tr>
@@ -343,12 +344,12 @@ export function ProcessArteriesTable({
                   }`}
                 >
                   {detailMode === "technical" && (
-                    <td className="py-2.5 px-3 metric-mono text-[11px] text-[#94a3b8]">
+                    <td className="py-2 px-2.5 metric-mono text-[11px] text-[#94a3b8] whitespace-nowrap">
                       {proc.pid}
                     </td>
                   )}
 
-                  <td className="py-2 px-3.5">
+                  <td className="py-2 px-3 max-w-0 w-full">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <div
                         className={`mt-0.5 h-6 w-6 rounded-md flex items-center justify-center shrink-0 border ${
@@ -363,21 +364,21 @@ export function ProcessArteriesTable({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                          <span className="font-medium text-[#f4f4f5] truncate max-w-[200px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-medium text-[#f4f4f5] truncate">
                             {meta.displayName}
                           </span>
 
                           {meta.displayName.toLowerCase() !==
                             proc.name.toLowerCase() && (
-                            <span className="metric-mono text-[10px] text-[#64748b] truncate max-w-[130px]">
+                            <span className="hidden sm:inline metric-mono text-[10px] text-[#7c8ca1] truncate max-w-[120px]">
                               {proc.name}
                             </span>
                           )}
 
                           {proc.isProtected && (
                             <span
-                              className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#161b22] border border-white/[0.12] text-[10px] text-[#94a3b8] shrink-0"
+                              className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#161b22] border border-white/[0.12] text-[10px] text-[#94a3b8] shrink-0 whitespace-nowrap"
                               title={
                                 lang === "id"
                                   ? "Komponen resmi Windows: dilindungi otomatis agar laptop tetap aman"
@@ -394,7 +395,7 @@ export function ProcessArteriesTable({
                           )}
 
                           {proc.isQuarantined && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[10px] font-medium text-[#f43f5e] shrink-0">
+                            <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[10px] font-medium text-[#f43f5e] shrink-0 whitespace-nowrap">
                               <ShieldSlash size={10} weight="regular" />
                               <span>
                                 {lang === "id"
@@ -405,7 +406,7 @@ export function ProcessArteriesTable({
                           )}
 
                           {isFlagged && !proc.isQuarantined && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[10px] font-medium text-[#f43f5e] shrink-0">
+                            <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 bg-[#f43f5e]/15 border border-[#f43f5e]/45 text-[10px] font-medium text-[#f43f5e] shrink-0 whitespace-nowrap">
                               <WarningOctagon size={10} weight="regular" />
                               <span>
                                 {lang === "id" ? "Perlu Dicek" : "Suspicious"}
@@ -421,18 +422,18 @@ export function ProcessArteriesTable({
                     </div>
                   </td>
 
-                  <td className="py-2 px-2.5 text-[11px] text-[#94a3b8] hidden lg:table-cell truncate">
+                  <td className="py-2 px-2 text-[11px] text-[#94a3b8] hidden xl:table-cell truncate whitespace-nowrap">
                     {proc.activeSockets > 0 || combinedRate > 0 ? (
                       <span className="text-[#f4f4f5]">{countryLabel}</span>
                     ) : (
-                      <span className="text-[#64748b]">-</span>
+                      <span className="text-[#7c8ca1]">-</span>
                     )}
                   </td>
 
-                  <td className="py-2 px-2.5 text-right">
+                  <td className="py-2 px-2.5 text-right whitespace-nowrap">
                     {combinedRate > 0 ? (
                       <span
-                        className={`inline-flex items-center justify-end gap-1 metric-mono ${
+                        className={`inline-flex items-center justify-end gap-1 metric-mono whitespace-nowrap ${
                           isFlagged
                             ? "text-[#f43f5e] font-medium"
                             : combinedRate > 250_000
@@ -460,7 +461,7 @@ export function ProcessArteriesTable({
                     ) : proc.activeSockets > 0 &&
                       captureMode === "socketTableOnly" ? (
                       <span
-                        className="metric-mono text-[11px] text-[#06b6d4]"
+                        className="metric-mono text-[11px] text-[#06b6d4] whitespace-nowrap"
                         title={
                           lang === "id"
                             ? "Koneksi aktif terdeteksi. Aktifkan Mode Admin untuk melihat kecepatan KB/s."
@@ -472,7 +473,7 @@ export function ProcessArteriesTable({
                           : `${proc.activeSockets} links`}
                       </span>
                     ) : (
-                      <span className="metric-mono text-[11px] text-[#64748b]">
+                      <span className="metric-mono text-[11px] text-[#7c8ca1] whitespace-nowrap">
                         {detailMode === "technical"
                           ? "0 B/s"
                           : lang === "id"
@@ -483,7 +484,7 @@ export function ProcessArteriesTable({
                   </td>
 
                   <td
-                    className={`py-2 px-2.5 text-right metric-mono ${
+                    className={`py-2 px-2 text-right metric-mono whitespace-nowrap ${
                       proc.cpuPercent > 50
                         ? "text-[#f43f5e] font-medium"
                         : "text-[#f4f4f5]"
@@ -492,12 +493,12 @@ export function ProcessArteriesTable({
                     {proc.cpuPercent.toFixed(1)}%
                   </td>
 
-                  <td className="py-2 px-3.5 text-right metric-mono text-[#94a3b8]">
+                  <td className="py-2 px-3 text-right metric-mono text-[#94a3b8] whitespace-nowrap">
                     {formatTotalBytes(proc.memoryBytes)}
                   </td>
 
                   {detailMode === "technical" && (
-                    <td className="py-2 px-3 text-right metric-mono text-[#64748b] hidden xl:table-cell">
+                    <td className="py-2 px-2.5 text-right metric-mono text-[#7c8ca1] hidden xl:table-cell whitespace-nowrap">
                       {formatTotalBytes(proc.totalSessionBytes)}
                     </td>
                   )}

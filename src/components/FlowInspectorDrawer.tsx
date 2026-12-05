@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  ArrowsOutSimple,
   ArrowUp,
   Check,
   Crosshair,
@@ -40,6 +41,8 @@ interface FlowInspectorDrawerProps {
   onQuarantine: (exePath: string, processName: string) => void;
   onRemoveQuarantine: (ruleId: string) => void;
   onClearAllQuarantines: () => void;
+  isElevated?: boolean;
+  onElevate?: () => void;
   captureMode?: CaptureMode;
   lang?: UiLanguage;
   detailMode?: DetailMode;
@@ -55,6 +58,8 @@ export function FlowInspectorDrawer({
   onQuarantine,
   onRemoveQuarantine,
   onClearAllQuarantines,
+  isElevated = true,
+  onElevate,
   captureMode = "rawSocketActive",
   lang = "id",
   detailMode = "simple",
@@ -76,42 +81,54 @@ export function FlowInspectorDrawer({
     ? describeProcess(selectedProcess.name, selectedProcess.isProtected, lang)
     : null;
 
+  const canBlockDirectly =
+    isElevated || procMeta?.category === "simulation";
+
   return (
     <aside className="h-full surface-panel border-l border-white/[0.08] flex flex-col min-h-0">
-      {/* Friendly Tab Header */}
-      <div className="px-2.5 py-2 border-b border-white/[0.08] flex items-center gap-1 shrink-0">
+      {/* Friendly 3-Column Tab Header (Fits 341px at 1024px without clipping) */}
+      <div className="px-2 py-1.5 border-b border-white/[0.08] grid grid-cols-3 gap-1 shrink-0">
         <button
           type="button"
           onClick={() => onTabChange("inspector")}
-          className={`h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+          className={`h-7 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap truncate transition-colors active:scale-[0.98] ${
             activeTab === "inspector"
               ? "bg-[#161b22] text-[#f4f4f5] border border-white/[0.15]"
-              : "text-[#94a3b8] hover:text-[#f4f4f5]"
+              : "text-[#94a3b8] hover:text-[#f4f4f5] border border-transparent"
           }`}
         >
-          <Crosshair size={13} weight="regular" className="text-[#06b6d4]" />
-          <span>{lang === "id" ? "Detail Aplikasi" : "App Details"}</span>
+          <Crosshair size={12} weight="regular" className="text-[#06b6d4] shrink-0" />
+          <span className="truncate">
+            <span className="xl:hidden">
+              {lang === "id" ? "Detail" : "Details"}
+            </span>
+            <span className="hidden xl:inline">
+              {lang === "id" ? "Detail Aplikasi" : "App Details"}
+            </span>
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => onTabChange("quarantine")}
-          className={`h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+          className={`h-7 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap truncate transition-colors active:scale-[0.98] ${
             activeTab === "quarantine"
               ? "bg-[#161b22] text-[#f4f4f5] border border-white/[0.15]"
-              : "text-[#94a3b8] hover:text-[#f4f4f5]"
+              : "text-[#94a3b8] hover:text-[#f4f4f5] border border-transparent"
           }`}
         >
           <ShieldSlash
-            size={13}
+            size={12}
             weight="regular"
             className={
-              quarantines.length > 0 ? "text-[#f43f5e]" : "text-[#94a3b8]"
+              quarantines.length > 0
+                ? "text-[#f43f5e] shrink-0"
+                : "text-[#94a3b8] shrink-0"
             }
           />
-          <span className="metric-mono">
+          <span className="metric-mono truncate">
             {lang === "id"
-              ? `Daftar Blokir (${quarantines.length})`
+              ? `Blokir (${quarantines.length})`
               : `Blocked (${quarantines.length})`}
           </span>
         </button>
@@ -119,21 +136,28 @@ export function FlowInspectorDrawer({
         <button
           type="button"
           onClick={() => onTabChange("seismograph")}
-          className={`h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+          className={`h-7 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap truncate transition-colors active:scale-[0.98] ${
             activeTab === "seismograph"
               ? "bg-[#161b22] text-[#f4f4f5] border border-white/[0.15]"
-              : "text-[#94a3b8] hover:text-[#f4f4f5]"
+              : "text-[#94a3b8] hover:text-[#f4f4f5] border border-transparent"
           }`}
         >
-          <Pulse size={13} weight="regular" className="text-[#06b6d4]" />
-          <span>{lang === "id" ? "Sensor Nadi" : "Pulse Sensor"}</span>
+          <Pulse size={12} weight="regular" className="text-[#06b6d4] shrink-0" />
+          <span className="truncate">
+            <span className="xl:hidden">
+              {lang === "id" ? "Sensor" : "Pulse"}
+            </span>
+            <span className="hidden xl:inline">
+              {lang === "id" ? "Sensor Nadi" : "Pulse Sensor"}
+            </span>
+          </span>
         </button>
       </div>
 
       {/* Body */}
       <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll">
         {activeTab === "seismograph" && (
-          <div className="h-full min-h-[220px] flex flex-col">
+          <div className="h-full min-h-[200px] flex flex-col">
             <div className="px-3.5 py-2 border-b border-white/[0.08] flex items-center justify-between text-[11px]">
               <span className="text-[#94a3b8]">
                 {lang === "id"
@@ -196,7 +220,7 @@ export function FlowInspectorDrawer({
                           <div className="text-[12px] font-semibold text-[#f4f4f5] truncate">
                             {meta.displayName}
                           </div>
-                          <div className="text-[10px] metric-mono text-[#64748b] truncate">
+                          <div className="text-[10px] metric-mono text-[#7c8ca1] truncate">
                             {entry.processName}
                           </div>
                         </div>
@@ -211,7 +235,7 @@ export function FlowInspectorDrawer({
                           </span>
                         </button>
                       </div>
-                      <div className="text-[10px] metric-mono text-[#64748b] break-all">
+                      <div className="text-[10px] metric-mono text-[#7c8ca1] break-all">
                         {entry.exePath}
                       </div>
                       {detailMode === "technical" && (
@@ -228,7 +252,7 @@ export function FlowInspectorDrawer({
         )}
 
         {activeTab === "inspector" && (
-          <div className="p-3.5 space-y-3">
+          <div className="p-3 space-y-2.5">
             {!selectedProcess || !procMeta ? (
               <div className="p-4 rounded-md border border-white/[0.08] bg-[#09090b] space-y-2.5">
                 <p className="text-[13px] text-[#f4f4f5] font-semibold">
@@ -260,7 +284,7 @@ export function FlowInspectorDrawer({
                       <h3 className="text-[14px] font-semibold text-[#f4f4f5] truncate">
                         {procMeta.displayName}
                       </h3>
-                      <div className="text-[11px] metric-mono text-[#64748b] truncate">
+                      <div className="text-[11px] metric-mono text-[#7c8ca1] truncate">
                         {selectedProcess.name}
                         {detailMode === "technical"
                           ? ` | PID ${selectedProcess.pid}`
@@ -278,7 +302,7 @@ export function FlowInspectorDrawer({
 
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.08] text-[11px]">
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">
+                      <span className="block text-[10px] text-[#7c8ca1]">
                         CPU
                       </span>
                       <span className="metric-mono text-[#f4f4f5] font-medium">
@@ -286,7 +310,7 @@ export function FlowInspectorDrawer({
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">
+                      <span className="block text-[10px] text-[#7c8ca1]">
                         RAM
                       </span>
                       <span className="metric-mono text-[#f4f4f5] font-medium">
@@ -294,7 +318,7 @@ export function FlowInspectorDrawer({
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-[#64748b]">
+                      <span className="block text-[10px] text-[#7c8ca1]">
                         {selectedProcess.totalSessionBytes > 0 ||
                         captureMode === "rawSocketActive"
                           ? lang === "id"
@@ -345,9 +369,7 @@ export function FlowInspectorDrawer({
                       >
                         <LockKeyOpen size={13} weight="regular" />
                         <span>
-                          {lang === "id"
-                            ? "Izinkan Kembali Internetnya"
-                            : "Restore Internet Access"}
+                          {lang === "id" ? "Buka Blokir" : "Unblock"}
                         </span>
                       </button>
                     )}
@@ -392,25 +414,46 @@ export function FlowInspectorDrawer({
                     ) : (
                       <>
                         <div className="flex flex-wrap items-center gap-2">
-                          {selectedProcess.exePath && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onQuarantine(
-                                  selectedProcess.exePath,
-                                  selectedProcess.name
-                                )
-                              }
-                              className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
-                            >
-                              <ShieldSlash size={13} weight="regular" />
-                              <span>
-                                {lang === "id"
-                                  ? "Blokir Internet"
-                                  : "Block Internet"}
-                              </span>
-                            </button>
-                          )}
+                          {selectedProcess.exePath &&
+                            (canBlockDirectly ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onQuarantine(
+                                    selectedProcess.exePath,
+                                    selectedProcess.name
+                                  )
+                                }
+                                className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                              >
+                                <ShieldSlash size={13} weight="regular" />
+                                <span>
+                                  {lang === "id"
+                                    ? "Blokir Internet"
+                                    : "Block Internet"}
+                                </span>
+                              </button>
+                            ) : (
+                              onElevate && (
+                                <button
+                                  type="button"
+                                  onClick={onElevate}
+                                  title={
+                                    lang === "id"
+                                      ? "Aturan Windows Firewall memerlukan izin Administrator"
+                                      : "Windows Firewall rules require Administrator mode"
+                                  }
+                                  className="h-7 px-2.5 rounded-md bg-[#06b6d4] text-[#09090b] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                                >
+                                  <ArrowsOutSimple size={12} weight="regular" />
+                                  <span>
+                                    {lang === "id"
+                                      ? "Mode Admin"
+                                      : "Admin Mode"}
+                                  </span>
+                                </button>
+                              )
+                            ))}
 
                           <button
                             type="button"
@@ -427,10 +470,14 @@ export function FlowInspectorDrawer({
                             </span>
                           </button>
                         </div>
-                        <p className="text-[10px] text-[#64748b] leading-snug">
-                          {lang === "id"
-                            ? "Blokir Internet hanya memutus jaringan aplikasi ini dan bisa dibuka kembali kapan saja di tab Daftar Blokir."
-                            : "Block Internet restricts network access only and can be undone anytime in the Blocked tab."}
+                        <p className="text-[10px] text-[#7c8ca1] leading-snug">
+                          {canBlockDirectly
+                            ? lang === "id"
+                              ? "Blokir Internet memutus jaringan aplikasi ini saja dan bisa dibuka kembali 1 klik di tab Blokir."
+                              : "Block Internet restricts network access only and can be undone anytime in the Blocked tab."
+                            : lang === "id"
+                              ? "Aktifkan Mode Admin jika ingin memblokir internet aplikasi asli lewat Windows Firewall."
+                              : "Switch to Admin Mode to block real apps in Windows Firewall."}
                         </p>
                       </>
                     )}
@@ -507,7 +554,7 @@ export function FlowInspectorDrawer({
                                   </span>
                                 </span>
                               ) : (
-                                <span className="metric-mono text-[10px] text-[#64748b] shrink-0">
+                                <span className="metric-mono text-[10px] text-[#7c8ca1] shrink-0">
                                   {lang === "id" ? "Terhubung" : "Connected"}
                                 </span>
                               )}
@@ -521,7 +568,7 @@ export function FlowInspectorDrawer({
 
                 {/* Executable File Path at Bottom */}
                 <div className="rounded-md border border-white/[0.06] bg-[#09090b] px-2.5 py-2 space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-[10px] text-[#64748b]">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[#7c8ca1]">
                     <FolderSimple size={12} weight="regular" />
                     <span>
                       {lang === "id"
