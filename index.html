@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,8 +12,9 @@
       try {
         var q = new URLSearchParams(window.location.search).get("theme");
         var s = window.localStorage.getItem("nadios.theme");
-        var t = q === "dark" || q === "light" ? q : s === "dark" ? "dark" : "light";
+        var t = q === "dark" || q === "light" ? q : s === "light" ? "light" : "dark";
         document.documentElement.dataset.theme = t;
+        document.documentElement.classList.toggle("dark", t === "dark");
       } catch (e) {}
     </script>
   </head>
