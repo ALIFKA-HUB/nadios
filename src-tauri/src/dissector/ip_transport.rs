@@ -153,3 +153,78 @@ fn parse_transport_segment<'a>(
         }),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_ipv4_tcp_with_options_zero_copy() {
+        let pkt = [
+            0x46, 0x00, 0x00, 0x33, 0x00, 0x01, 0x00, 0x00, 64, 6, 0, 0,
+            192, 168, 1, 10, 162, 159, 130, 232, 0x01, 0x01, 0x01, 0x01,
+            0xD4, 0x31, 0x01, 0xBB, 0, 0, 0, 1, 0, 0, 0, 2, 0x60, 0x02, 0xFA, 0xF0,
+            0, 0, 0, 0, 0x02, 0x04, 0x05, 0xB4, b'H', b'i', b'!',
+        ];
+        let parsed = parse_ip_packet(&pkt).expect("valid ipv4+tcp");
+        assert_eq!(parsed.src_ip, IpAddr::V4(Ipv4Addr::new(192, 168, 1, 10)));
+        assert_eq!(parsed.dst_ip, IpAddr::V4(Ipv4Addr::new(162, 159, 130, 232)));
+        assert_eq!(parsed.proto, TransportProto::Tcp);
+        assert_eq!(parsed.src_port, 54321);
+        assert_eq!(parsed.dst_port, 443);
+        assert_eq!(parsed.total_len, 51);
+        assert_eq!(parsed.payload, b"Hi!");
+    }
+
+    #[test]
+    fn parses_ipv4_udp_and_ipv6_udp_headers() {
+        let mut v4_udp = vec![0u8; 32];
+        v4_udp[0] = 0x45;
+        v4_udp[2..4].copy_from_slice(&32u16.to_be_bytes());
+        v4_udp[9] = 17;
+        v4_udp[12..16].copy_from_slice(&[10, 0, 0, 2]);
+        v4_udp[16..20].copy_from_slice(&[1, 1, 1, 1]);
+        v4_udp[20..22].copy_from_slice(&51234u16.to_be_bytes());
+        v4_udp[22..24].copy_from_slice(&53u16.to_be_bytes());
+        v4_udp[24..26].copy_from_slice(&12u16.to_be_bytes());
+        v4_udp[28..32].copy_from_slice(b"DNSQ");
+
+        let parsed_v4 = parse_ipv4_packet(&v4_udp).expect("valid ipv4+udp");
+        assert_eq!(parsed_v4.proto, TransportProto::Udp);
+        assert_eq!(parsed_v4.src_port, 51234);
+        assert_eq!(parsed_v4.dst_port, 53);
+        assert_eq!(parsed_v4.payload, b"DNSQ");
+
+        let mut v6_udp = vec![0u8; 52];
+        v6_udp[0] = 0x60;
+        v6_udp[4..6].copy_from_slice(&12u16.to_be_bytes());
+        v6_udp[6] = 17;
+        v6_udp[23] = 1;
+        v6_udp[39] = 2;
+        v6_udp[40..42].copy_from_slice(&44444u16.to_be_bytes());
+        v6_udp[42..44].copy_from_slice(&443u16.to_be_bytes());
+        v6_udp[44..46].copy_from_slice(&12u16.to_be_bytes());
+        v6_udp[48..52].copy_from_slice(b"QUIC");
+
+        let parsed_v6 = parse_ip_packet(&v6_udp).expect("valid ipv6+udp");
+        assert_eq!(parsed_v6.proto, TransportProto::Udp);
+        assert_eq!(parsed_v6.dst_port, 443);
+        assert_eq!(parsed_v6.payload, b"QUIC");
+    }
+
+    #[test]
+    fn rejects_truncated_or_invalid_headers_without_panic() {
+        assert!(parse_ip_packet(&[]).is_none());
+        assert!(parse_ipv4_packet(&[0x45; 19]).is_none());
+        assert!(parse_ipv4_packet(&[0x42; 20]).is_none());
+        assert!(parse_ipv4_packet(&[0x60; 24]).is_none());
+        assert!(parse_ipv6_packet(&[0x60; 39]).is_none());
+
+        let mut bad_tcp = vec![0u8; 28];
+        bad_tcp[0] = 0x45;
+        bad_tcp[2..4].copy_from_slice(&28u16.to_be_bytes());
+        bad_tcp[9] = 6;
+        assert!(parse_ipv4_packet(&bad_tcp).is_none());
+    }
+}
+
