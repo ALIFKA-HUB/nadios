@@ -460,7 +460,7 @@ export function describeProcess(
     return {
       displayName:
         lang === "id"
-          ? `Simulasi Uji (${cleanSim || "updater_telemetry.exe"})`
+          ? `Simulasi Aman (${cleanSim || "updater_telemetry.exe"})`
           : `Demo Threat Sim (${cleanSim || "updater_telemetry.exe"})`,
       rawName: trimmed,
       category: "simulation",
