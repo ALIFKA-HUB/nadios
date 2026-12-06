@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import App from "../App";
 import {
   applySnapshotPrivacyMask,
   createPreviewSnapshot,
@@ -517,7 +518,7 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
     expect(heroHtml).toContain("Ringan");
     expect(heroHtml).toContain("Lega");
 
-    // WorldRadarMap adapts ocean surface cleanly between Daylight and Midnight themes
+    // WorldRadarMap adapts OKLCH landmass & ocean surface cleanly between Daylight and Deep Obsidian themes
     const lightMapHtml = renderToStaticMarkup(
       <WorldRadarMap
         flows={snap.flows}
@@ -536,8 +537,10 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
         theme="dark"
       />
     );
-    expect(lightMapHtml).toContain("#eaf1f8");
-    expect(darkMapHtml).toContain("#0d131f");
+    expect(lightMapHtml).toContain("bg-map-ocean");
+    expect(lightMapHtml).toContain("oklch(88.5% 0.015 232)");
+    expect(darkMapHtml).toContain("bg-map-ocean");
+    expect(darkMapHtml).toContain("oklch(21.5% 0.008 238)");
   });
 
   it("enforces preview quarantine/kill state parity, theme-locked HairlineSeismograph, and compact <1024px nav fallback", () => {
@@ -611,5 +614,118 @@ describe("NadiOS Redesigned Friendly Components SSR Verification", () => {
       />
     );
     expect(barWithNavHtml).toContain("Mode tampilan layar ringkas");
+  });
+
+  it("defaults App and all themed components to Deep Obsidian dark mode when theme prop is omitted", () => {
+    const snap = createMockSnapshot();
+
+    // Full App SSR boots directly in Deep Obsidian dark mode with Brandkit Panel 3/8/9 anatomy
+    const defaultAppHtml = renderToStaticMarkup(<App />);
+    expect(defaultAppHtml).toContain("Laptop Kamu Aman &amp; Terpantau");
+    expect(defaultAppHtml).toContain("Aktifkan mode terang");
+    expect(defaultAppHtml).toContain("NadiOS Brand Mark");
+    expect(defaultAppHtml).toContain("nadios-halftone-horizon");
+    expect(defaultAppHtml).toContain("bg-map-ocean");
+    expect(defaultAppHtml).toContain('data-theme="dark"');
+    expect(defaultAppHtml).toContain("border-muted");
+
+    // Omitted theme prop defaults to dark across TopTelemetryBar, WorldRadarMap, ProtocolAnomalyPanel, FlightRecorderDock, HairlineSeismograph
+    const defaultBarHtml = renderToStaticMarkup(
+      <TopTelemetryBar
+        snapshot={snap}
+        mode="live"
+        onToggleMask={noop}
+        onToggleSimulation={noop}
+        onElevate={noop}
+        onOpenQuarantineTab={noop}
+        onToggleTheme={noop}
+      />
+    );
+    expect(defaultBarHtml).toContain("Aktifkan mode terang");
+    expect(defaultBarHtml).toContain("NadiOS Brand Mark");
+
+    const defaultMapHtml = renderToStaticMarkup(
+      <WorldRadarMap
+        flows={snap.flows}
+        selectedPid={4120}
+        onSelectPid={noop}
+      />
+    );
+    expect(defaultMapHtml).toContain("oklch(21.5% 0.008 238)");
+
+    const defaultProtoHtml = renderToStaticMarkup(
+      <ProtocolAnomalyPanel
+        protocolTotals={snap.protocolTotals}
+        alerts={[]}
+        onInspectPid={noop}
+        onQuarantine={noop}
+      />
+    );
+    expect(defaultProtoHtml).toContain("var(--proto-https)");
+    expect(defaultProtoHtml).toContain('data-theme=&quot;dark&quot;');
+
+    const lightProtoHtml = renderToStaticMarkup(
+      <ProtocolAnomalyPanel
+        protocolTotals={snap.protocolTotals}
+        alerts={[]}
+        onInspectPid={noop}
+        onQuarantine={noop}
+        theme="light"
+      />
+    );
+    expect(lightProtoHtml).toContain("var(--proto-https)");
+    expect(lightProtoHtml).toContain('data-theme=&quot;light&quot;');
+
+    const defaultDockHtml = renderToStaticMarkup(
+      <FlightRecorderDock
+        timeline={[
+          {
+            seq: 1,
+            timestampMs: 1000,
+            systemCpuPercent: 12,
+            totalNetBytesPerSec: 5000,
+            hasAnomaly: false,
+            alertCount: 0,
+          },
+        ]}
+        mode="live"
+        activeSeq={1}
+        onScrubToSeq={noop}
+        onReturnToLive={noop}
+        onExportIncident={noop}
+      />
+    );
+    expect(defaultDockHtml).toContain("border-muted");
+    expect(defaultDockHtml).toContain("bg-scrubber-bed");
+
+    const defaultSeismoHtml = renderToStaticMarkup(<HairlineSeismograph />);
+    expect(defaultSeismoHtml).toContain("data-theme=&quot;dark&quot;");
+    expect(defaultSeismoHtml).toContain("#09090b");
+    expect(defaultSeismoHtml).toContain("readEl.textContent !== liveText");
+
+    // English-mode HairlineSeismograph guards MutationObserver against self-triggering on "live"
+    const enSeismoHtml = renderToStaticMarkup(
+      <HairlineSeismograph compact={false} theme="dark" lang="en" />
+    );
+    expect(enSeismoHtml).toContain("pulse trace 12m");
+    expect(enSeismoHtml).toContain("readEl.textContent !== restText");
+    expect(enSeismoHtml).toContain("readEl.textContent !== liveText");
+
+    // Desktop 1024x680 flex wrappers allow HairlineSeismograph to shrink without overflow clipping
+    expect(defaultProtoHtml).toContain("min-h-[200px] lg:min-h-0");
+    const seismoDrawerHtml = renderToStaticMarkup(
+      <FlowInspectorDrawer
+        selectedProcess={snap.processes[0]}
+        flows={snap.flows}
+        quarantines={[]}
+        activeTab="seismograph"
+        onTabChange={noop}
+        onKillProcess={noop}
+        onQuarantine={noop}
+        onRemoveQuarantine={noop}
+        onClearAllQuarantines={noop}
+      />
+    );
+    expect(seismoDrawerHtml).toContain("min-h-[210px] lg:min-h-0");
   });
 });

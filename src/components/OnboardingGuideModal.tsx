@@ -1,18 +1,16 @@
 import {
   ClockCounterClockwise,
-  Cpu,
   GlobeHemisphereEast,
-  HardDrive,
   Lightning,
   ShieldCheck,
   ShieldWarning,
-  WifiHigh,
   X,
 } from "@phosphor-icons/react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import type { TelemetrySnapshot } from "../types/telemetry";
 import { formatBytesPerSec, formatGigabytes } from "../utils/formatters";
 import type { UiLanguage } from "../utils/friendlyLabels";
+import { BrandMark, CornerCrosshairs } from "./BrandMark";
 
 interface WelcomeQuickStartBannerProps {
   lang: UiLanguage;
@@ -22,6 +20,41 @@ interface WelcomeQuickStartBannerProps {
   onDismiss?: () => void;
   snapshot?: TelemetrySnapshot;
   compact?: boolean;
+}
+
+/**
+ * Generates the Brandkit Panel 8 seismograph horizon waveform path driven by live load & seq.
+ */
+function buildPulseHorizonPath(
+  seq: number,
+  cpuPercent: number,
+  totalNetBytes: number,
+  hasAlerts: boolean
+): string {
+  const width = 480;
+  const midY = 34;
+  const netFactor = Math.min(1, totalNetBytes / 900_000);
+  const cpuFactor = Math.min(1, cpuPercent / 85);
+  const energy = hasAlerts
+    ? 1
+    : Math.max(0.24, netFactor * 0.65 + cpuFactor * 0.35);
+
+  const pts: string[] = [];
+  const steps = 60;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = Math.round(t * width);
+    // Gaussian envelope centered near 52% to echo Brandkit Panel 8 pulse signature
+    const env = Math.exp(-Math.pow((t - 0.52) / 0.2, 2));
+    const phase = seq * 0.55;
+    const wave =
+      Math.sin(t * 42 + phase) * 0.65 +
+      Math.cos(t * 76 - phase * 1.3) * 0.35;
+    const amp = env * (12 + energy * 18);
+    const y = (midY - wave * amp).toFixed(1);
+    pts.push(`${i === 0 ? "M" : "L"} ${x} ${y}`);
+  }
+  return pts.join(" ");
 }
 
 export function WelcomeQuickStartBanner({
@@ -69,6 +102,17 @@ export function WelcomeQuickStartBanner({
         ? "Lega"
         : "Healthy";
 
+  const wavePath = useMemo(
+    () =>
+      buildPulseHorizonPath(
+        snapshot?.seq ?? 1,
+        cpuVal,
+        totalNet,
+        hasAlerts
+      ),
+    [snapshot?.seq, cpuVal, totalNet, hasAlerts]
+  );
+
   return (
     <section
       aria-label={
@@ -76,146 +120,164 @@ export function WelcomeQuickStartBanner({
           ? "Ringkasan kesehatan laptop dan jaringan"
           : "PC and network health summary"
       }
-      className={`shrink-0 rounded-2xl surface-panel ${
-        compact ? "px-4 py-2.5" : "px-4 py-3 lg:px-5 lg:py-3.5"
-      } ${
+      className={`shrink-0 rounded-xl surface-panel nadios-halftone-horizon ${
         hasAlerts
-          ? "border-[var(--danger-soft-border)]"
-          : "border-[var(--border-subtle)]"
-      }`}
+          ? "nadios-halftone-horizon--alert border-danger"
+          : ""
+      } ${compact ? "px-4 py-2.5" : "px-4 py-3 lg:px-5 lg:py-3.5"}`}
     >
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Human Headline & Plain Story */}
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div
-            className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-              hasAlerts ? "badge-danger" : "badge-accent"
-            }`}
-          >
+      <CornerCrosshairs />
+
+      {/* Brandkit Panel 8 Live Oscilloscope Pulse Trace across the Horizon */}
+      <svg
+        viewBox="0 0 480 68"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-[62%] h-full opacity-35 z-0"
+      >
+        <line
+          x1="0"
+          y1="34"
+          x2="480"
+          y2="34"
+          style={{ stroke: "var(--border-subtle)" }}
+          strokeWidth="1"
+        />
+        <path
+          d={wavePath}
+          fill="none"
+          style={{
+            stroke: hasAlerts ? "var(--status-critical)" : "var(--accent-signal)",
+          }}
+          strokeWidth="1.45"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        {/* Left: Crisp Architectural Status Headline & Plain Live Story */}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
             {hasAlerts ? (
-              <ShieldWarning size={20} weight="regular" />
+              <ShieldWarning
+                size={18}
+                weight="fill"
+                className="text-danger-safe shrink-0"
+              />
             ) : (
-              <ShieldCheck size={20} weight="regular" />
+              <ShieldCheck
+                size={18}
+                weight="fill"
+                className="text-accent-safe shrink-0"
+              />
+            )}
+            <h1 className="text-[16px] lg:text-[18px] font-semibold tracking-tight text-ink">
+              {hasAlerts
+                ? lang === "id"
+                  ? "Ada Aktivitas yang Perlu Kamu Periksa"
+                  : "Activity Needs Your Attention"
+                : lang === "id"
+                  ? "Laptop Kamu Aman & Terpantau"
+                  : "Your PC is Safe & Monitored"}
+            </h1>
+            {!isElevated && (
+              <span className="text-[12px] text-muted-safe">
+                {lang === "id"
+                  ? "(Mode Standar aktif: klik Mode Admin di atas untuk kecepatan KB/s & Firewall)"
+                  : "(Standard Mode active: click Admin Mode above for KB/s meters & Firewall)"}
+              </span>
             )}
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[15px] lg:text-[16px] font-semibold tracking-tight text-ink">
-                {hasAlerts
-                  ? lang === "id"
-                    ? "Ada Aktivitas yang Perlu Kamu Periksa"
-                    : "Activity Needs Your Attention"
-                  : lang === "id"
-                    ? "Laptop Kamu Aman & Terpantau"
-                    : "Your PC is Safe & Monitored"}
-              </h1>
-              {!isElevated && (
-                <span className="text-[11.5px] text-muted-safe">
-                  {lang === "id"
-                    ? "(Mode Standar aktif: klik Mode Admin di atas untuk kecepatan KB/s & Firewall)"
-                    : "(Standard Mode active: click Admin Mode above for KB/s meters & Firewall)"}
-                </span>
-              )}
-            </div>
-
-            <p className="text-[13px] text-body truncate mt-0.5">
-              <span className="font-semibold text-ink mr-1.5">
-                {hasAlerts
-                  ? lang === "id"
-                    ? "Perhatian Keamanan:"
-                    : "Security Notice:"
-                  : lang === "id"
-                    ? "Ringkasan Langsung:"
-                    : "Live Summary:"}
-              </span>
-              <span>{headline}</span>
-            </p>
-          </div>
+          <p className="text-[13px] text-body truncate">
+            <span className="font-semibold text-ink mr-1.5">
+              {hasAlerts
+                ? lang === "id"
+                  ? "Perhatian Keamanan:"
+                  : "Security Notice:"
+                : lang === "id"
+                  ? "Ringkasan Langsung:"
+                  : "Live Summary:"}
+            </span>
+            <span>{headline}</span>
+          </p>
         </div>
 
-        {/* 3 Friendly Visual Health Mini-Tiles */}
+        {/* Right: Unboxed Hairline-Separated Architectural Stat Columns (Zero Card-in-Card) */}
         <div className="flex items-center gap-2 min-w-0 w-full lg:w-auto lg:shrink-0">
           {snapshot && (
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 lg:flex-initial min-w-0">
+            <div className="grid grid-cols-3 flex-1 lg:flex-initial min-w-0 border-t lg:border-t-0 border-hairline pt-2 lg:pt-0">
               <div
-                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[104px]"
+                className="pr-3 lg:px-4 lg:border-l border-hairline min-w-0"
                 title={
                   lang === "id"
-                    ? "Pemakaian tenaga prosesor (CPU) laptop saat ini"
-                    : "Current laptop processor (CPU) load"
+                    ? "Total tenaga prosesor (CPU) laptop saat ini"
+                    : "Total processor (CPU) load right now"
                 }
               >
-                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    <Cpu size={12} weight="regular" className="text-accent-safe" />
-                    <span>CPU</span>
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-safe">CPU</span>
+                  <span
+                    className={`font-medium ${
+                      cpuVal >= 70 ? "text-danger-safe" : "text-body"
+                    }`}
+                  >
+                    {cpuWord}
                   </span>
-                  <span className="truncate">{cpuWord}</span>
                 </div>
-                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-ink mt-0.5 truncate">
+                <div className="mt-0.5 text-[18px] lg:text-[20px] leading-tight font-semibold metric-mono text-ink whitespace-nowrap">
                   {cpuVal.toFixed(1)}%
                 </div>
               </div>
 
               <div
-                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[114px]"
+                className="px-3 lg:px-4 border-l border-hairline min-w-0"
                 title={
                   lang === "id"
-                    ? "Memori RAM yang sedang dipakai aplikasi dari kapasitas total"
-                    : "Active system memory (RAM) used out of total capacity"
+                    ? "Memori RAM yang sedang terpakai dari total kapasitas laptop"
+                    : "Used system RAM out of total capacity"
                 }
               >
-                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    <HardDrive
-                      size={12}
-                      weight="regular"
-                      className="text-accent-safe"
-                    />
-                    <span>RAM</span>
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-safe">RAM</span>
+                  <span
+                    className={`font-medium ${
+                      ramPercent >= 85 ? "text-warn-safe" : "text-body"
+                    }`}
+                  >
+                    {ramWord}
                   </span>
-                  <span className="truncate">{ramWord}</span>
                 </div>
-                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-ink mt-0.5 truncate">
+                <div className="mt-0.5 text-[18px] lg:text-[20px] leading-tight font-semibold metric-mono text-ink whitespace-nowrap">
                   {ramUsed}/{ramTotal} GB
                 </div>
               </div>
 
               <div
-                className="rounded-xl surface-subtle px-2.5 sm:px-3 py-1.5 min-w-0 sm:min-w-[114px]"
+                className="pl-3 lg:pl-4 border-l border-hairline min-w-0"
                 title={
                   lang === "id"
-                    ? "Total kecepatan lalu lintas internet masuk dan keluar"
-                    : "Combined download and upload internet speed"
+                    ? "Total lalu lintas internet keluar dan masuk detik ini"
+                    : "Combined upload and download traffic right now"
                 }
               >
-                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] text-muted-safe">
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    <WifiHigh
-                      size={12}
-                      weight="regular"
-                      className="text-accent-safe"
-                    />
-                    <span className="truncate">Internet</span>
-                  </span>
-                  <span className="hidden sm:inline truncate">
-                    {externalCount > 0
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-safe">Internet</span>
+                  <span className="text-accent-safe font-medium">
+                    {totalNet > 0 || externalCount > 0
                       ? lang === "id"
                         ? "Aktif"
                         : "Active"
                       : lang === "id"
-                        ? "Tenang"
-                        : "Idle"}
+                        ? "Hening"
+                        : "Quiet"}
                   </span>
                 </div>
-                <div className="metric-mono text-[12.5px] sm:text-[14px] font-semibold text-accent-safe mt-0.5 truncate">
+                <div className="mt-0.5 text-[18px] lg:text-[20px] leading-tight font-semibold metric-mono text-accent-safe whitespace-nowrap">
                   {totalNet > 0
                     ? formatBytesPerSec(totalNet)
                     : snapshot.captureMode === "socketTableOnly"
-                      ? `${externalCount} ${
-                          lang === "id" ? "koneksi" : "links"
-                        }`
+                      ? `${externalCount} ${lang === "id" ? "koneksi" : "links"}`
                       : "0 B/s"}
                 </div>
               </div>
@@ -231,12 +293,7 @@ export function WelcomeQuickStartBanner({
                   ? "Sembunyikan bilah sambutan"
                   : "Hide welcome bar"
               }
-              title={
-                lang === "id"
-                  ? "Sembunyikan ringkasan atas"
-                  : "Collapse top summary card"
-              }
-              className="h-8 w-8 rounded-xl btn-secondary inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="h-8 w-8 rounded-lg btn-secondary inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <X size={14} weight="regular" />
             </button>
@@ -281,30 +338,30 @@ export function OnboardingGuideModal({
       ? [
           {
             icon: GlobeHemisphereEast,
-            title: "Lihat Aplikasi Ngobrol ke Mana",
-            body: "Klik salah satu kartu aplikasi atau garis di Peta Koneksi untuk tahu ke negara dan situs mana laptopmu terhubung dalam bahasa sehari-hari.",
+            title: "Lacak Siapa Ngobrol ke Mana",
+            body: "Klik salah satu baris aplikasi di kiri atau garis pada Peta Koneksi untuk tahu ke situs dan negara mana laptopmu mengirim data.",
           },
           {
             icon: ShieldWarning,
             title: "Kenali Peringatan Otomatis",
-            body: "NadiOS memberi tahu jika ada program yang diam-diam mengirim data besar saat laptop ditinggal atau memakai jalur port asing.",
+            body: "NadiOS memberi tahu jika ada program mengirim data besar saat laptop ditinggal atau membuka jalur port asing.",
           },
           {
             icon: ClockCounterClockwise,
             title: "Putar Waktu Saat Laptop Ngelag",
-            body: "Geser grafik Mesin Waktu 15 Menit di bawah ke arah kiri untuk memeriksa aplikasi apa yang membuat laptop lambat beberapa menit lalu.",
+            body: "Geser penggaris Mesin Waktu 15 Menit di bawah layar ke arah kiri untuk melihat aplikasi penyebab lag beberapa menit lalu.",
           },
           {
             icon: ShieldCheck,
-            title: "Blokir Aman Tanpa Takut Rusak",
-            body: "Komponen penting Windows dikunci otomatis agar tidak salah matikan. Blokir internet aplikasi lewat Firewall bisa dibuka kembali 1 klik.",
+            title: "Blokir Aman Tanpa Takut Error",
+            body: "Komponen resmi Windows dikunci otomatis agar tidak salah matikan. Blokir internet aplikasi lain lewat Firewall bisa dibuka kembali 1 klik.",
           },
         ]
       : [
           {
             icon: GlobeHemisphereEast,
             title: "See Which App Talks Where",
-            body: "Click any app card or blue arc on the Live Map to see the exact website and country your PC is talking to in plain words.",
+            body: "Click any app row on the left or any arc on the World Map to see the exact website and country your PC contacts.",
           },
           {
             icon: ShieldWarning,
@@ -314,7 +371,7 @@ export function OnboardingGuideModal({
           {
             icon: ClockCounterClockwise,
             title: "Rewind 15 Minutes After a Lag Spike",
-            body: "Drag the bottom Time Machine bar to the left (or click Jump to Issue) to inspect what slowed down your PC minutes ago.",
+            body: "Drag the bottom Time Machine ruler to the left to inspect what slowed down your PC minutes ago.",
           },
           {
             icon: ShieldCheck,
@@ -327,12 +384,12 @@ export function OnboardingGuideModal({
     lang === "id"
       ? [
           {
-            term: "Mode Standar vs Mode Admin",
-            desc: "Mode Standar langsung berjalan tanpa izin khusus. Mode Admin mengaktifkan penghitung kecepatan KB/s akurat dan nama situs lengkap.",
+            term: "Mode Standar vs Admin",
+            desc: "Mode Standar langsung jalan tanpa izin khusus. Mode Admin membuka kecepatan KB/s akurat, nama situs (SNI), dan Firewall.",
           },
           {
             term: "Web Aman (HTTPS / QUIC)",
-            desc: "Jalur komunikasi terenkripsi resmi yang dipakai browser, Discord, Spotify, dan YouTube. Sangat wajar dan aman.",
+            desc: "Jalur terenkripsi resmi yang dipakai browser, Discord, Spotify, dan YouTube. Sangat wajar.",
           },
           {
             term: "Pencari Alamat (DNS)",
@@ -364,60 +421,68 @@ export function OnboardingGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 modal-scrim flex items-center justify-center p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="nadios-guide-title"
     >
       <div
-        className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl surface-modal text-ink overflow-hidden"
+        className="w-full max-w-2xl rounded-xl surface-modal text-ink overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
-          <div>
-            <h2
-              id="nadios-guide-title"
-              className="text-[16px] sm:text-[17px] font-semibold tracking-tight text-ink"
-            >
-              {lang === "id"
-                ? "Cara Membaca NadiOS dalam 30 Detik"
-                : "Understand NadiOS in 30 Seconds"}
-            </h2>
-            <p className="text-[12.5px] text-body mt-0.5">
-              {lang === "id"
-                ? "Dirancang agar siapa pun bisa memantau kesehatan laptop dan keamanan internet tanpa pusing istilah teknis."
-                : "Built so anyone can check PC health and internet activity without needing network engineering jargon."}
-            </p>
+        <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandMark size={30} />
+            <div className="min-w-0">
+              <h2
+                id="nadios-guide-title"
+                className="text-[16px] font-semibold tracking-tight text-ink"
+              >
+                {lang === "id"
+                  ? "Cara Membaca NadiOS dalam 30 Detik"
+                  : "Understand NadiOS in 30 Seconds"}
+              </h2>
+              <p className="text-[12px] text-body mt-0.5">
+                {lang === "id"
+                  ? "Every pulse. Every packet. Awasi kesehatan laptop dan keamanan internet tanpa pusing istilah teknis."
+                  : "Every pulse. Every packet. Check PC health and internet activity without network jargon."}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={lang === "id" ? "Tutup panduan" : "Close guide"}
-            className="h-9 w-9 rounded-xl btn-secondary inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="h-8 w-8 rounded-lg btn-secondary inline-flex items-center justify-center cursor-pointer shrink-0"
           >
-            <X size={16} weight="regular" />
+            <X size={15} weight="regular" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto cockpit-scroll flex-1 min-h-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {cards.map((card) => {
+        <div className="divide-y divide-[var(--border-subtle)] max-h-[78dvh] overflow-y-auto cockpit-scroll">
+          {/* Hairline-divided 2x2 Feature Guide (Zero Nested Cards) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
+            {cards.map((card, idx) => {
               const IconComp = card.icon;
               return (
                 <div
                   key={card.title}
-                  className="p-3.5 rounded-xl surface-subtle space-y-1.5"
+                  className={`p-4 space-y-1.5 ${
+                    idx % 2 === 1 ? "sm:border-l border-hairline" : ""
+                  } ${idx >= 2 ? "sm:border-t border-hairline" : ""}`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-xl badge-accent flex items-center justify-center shrink-0">
-                      <IconComp size={15} weight="regular" />
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <IconComp
+                      size={16}
+                      weight="regular"
+                      className="text-accent-safe shrink-0"
+                    />
                     <h3 className="text-[13.5px] font-semibold text-ink">
                       {card.title}
                     </h3>
                   </div>
-                  <p className="text-[12px] leading-snug text-body">
+                  <p className="text-[12px] leading-relaxed text-body">
                     {card.body}
                   </p>
                 </div>
@@ -425,13 +490,13 @@ export function OnboardingGuideModal({
             })}
           </div>
 
-          <div className="rounded-xl surface-subtle p-3.5 space-y-2">
-            <h3 className="text-[13px] font-semibold text-ink">
+          <div className="p-4 space-y-2.5 bg-well">
+            <h3 className="text-[12.5px] font-semibold text-ink">
               {lang === "id"
                 ? "Kamus Singkat Istilah di Layar"
                 : "Plain-Language Mini Glossary"}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-[11.5px]">
               {glossary.map((item) => (
                 <div key={item.term} className="space-y-0.5">
                   <div className="font-semibold text-accent-safe">
@@ -441,25 +506,24 @@ export function OnboardingGuideModal({
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="text-[11.5px] text-muted-safe">
-            {lang === "id"
-              ? "Pintasan keyboard: [/] Cari aplikasi  [Spasi] Jeda/Putar waktu  [Panah Kiri/Kanan] Mundur 1 detik"
-              : "Shortcuts: [/] Search apps  [Space] Pause/Live timeline  [Left/Right] Step 1 second"}
+            <div className="pt-1 text-[11px] text-muted-safe">
+              {lang === "id"
+                ? "Pintasan keyboard: [/] Cari aplikasi, [Spasi] Jeda atau Putar waktu, [Panah Kiri/Kanan] Mundur 1 detik"
+                : "Shortcuts: [/] Search apps, [Space] Pause or Live timeline, [Left/Right] Step 1 second"}
+            </div>
           </div>
         </div>
 
-        <div className="px-5 py-3 border-t border-hairline surface-subtle flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               onToggleSimulation();
               onClose();
             }}
-            className="h-9 px-4 rounded-xl bg-[#06b6d4] text-[#09090b] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] transition-colors whitespace-nowrap"
+            className="h-9 px-4 rounded-lg btn-primary text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Lightning size={15} weight="regular" />
+            <Lightning size={15} weight="bold" />
             <span>
               {simulationActive
                 ? lang === "id"
@@ -474,11 +538,9 @@ export function OnboardingGuideModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-xl btn-secondary text-[13px] font-medium text-ink cursor-pointer active:scale-[0.98] whitespace-nowrap"
+            className="h-9 px-4 rounded-lg btn-secondary text-[12.5px] font-medium cursor-pointer whitespace-nowrap"
           >
-            {lang === "id"
-              ? "Mengerti, Mulai Pantau"
-              : "Got It, Start Monitoring"}
+            {lang === "id" ? "Mengerti, Mulai Pantau" : "Got It, Start Monitoring"}
           </button>
         </div>
       </div>

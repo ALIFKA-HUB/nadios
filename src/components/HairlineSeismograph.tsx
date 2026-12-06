@@ -10,22 +10,23 @@ interface HairlineSeismographProps {
 
 export function HairlineSeismograph({
   compact = true,
-  theme = "light",
+  theme = "dark",
   lang = "id",
 }: HairlineSeismographProps) {
   const srcDoc = useMemo(() => {
     const isLight = theme === "light";
-    const ground = isLight ? "#fcfdff" : "#121824";
-    const plateBg = isLight ? "#eef3f8" : "#0b0f17";
-    const ink = isLight ? "#0f172a" : "#e4e4e7";
-    const muted = isLight ? "#475569" : "#8b9bb4";
+    // Synced directly to Brandkit Deep Obsidian (#09090b / #101216) and Calibrated Daylight
+    const ground = isLight ? "#f9fbfd" : "#101216";
+    const plateBg = isLight ? "#edf2f7" : "#09090b";
+    const ink = isLight ? "#141923" : "#f4f4f6";
+    const muted = isLight ? "#516072" : "#94a3b8";
     const line = isLight
-      ? "rgba(15, 23, 42, 0.10)"
-      : "rgba(255, 255, 255, 0.08)";
+      ? "rgba(20, 25, 35, 0.10)"
+      : "rgba(244, 244, 246, 0.085)";
     const hi = isLight ? "#0891b2" : "#06b6d4";
-    const edge = isLight ? "#475569" : "#8b9bb4";
-    const mid = isLight ? "#94a3b8" : "#334155";
-    const lo = isLight ? "#cbd5e1" : "#1e293b";
+    const edge = isLight ? "#4d5c6e" : "#94a3b8";
+    const mid = isLight ? "#8896a6" : "#525c6b";
+    const lo = isLight ? "#c4ced9" : "#272b34";
     const nameLabel = lang === "id" ? "denyut nadi 12m" : "pulse trace 12m";
     const restLabel = lang === "id" ? "siaga" : "standby";
     const liveLabel = lang === "id" ? "sekarang" : "live";
@@ -64,7 +65,7 @@ export function HairlineSeismograph({
     flex-direction: column !important;
   }
   .plate {
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     border-color: ${line} !important;
     background: ${plateBg} !important;
     flex: 1 1 0% !important;
@@ -100,11 +101,16 @@ export function HairlineSeismograph({
   window.addEventListener("DOMContentLoaded", function () {
     var nameEl = document.getElementById("name");
     var readEl = document.getElementById("read");
+    var restText = ${JSON.stringify(restLabel)};
+    var liveText = ${JSON.stringify(liveLabel)};
     if (nameEl) nameEl.textContent = ${JSON.stringify(nameLabel)};
     function syncRead() {
       if (!readEl) return;
-      if (readEl.textContent === "rest") readEl.textContent = ${JSON.stringify(restLabel)};
-      else if (readEl.textContent === "live") readEl.textContent = ${JSON.stringify(liveLabel)};
+      if (readEl.textContent === "rest" && readEl.textContent !== restText) {
+        readEl.textContent = restText;
+      } else if (readEl.textContent === "live" && readEl.textContent !== liveText) {
+        readEl.textContent = liveText;
+      }
     }
     syncRead();
     if (readEl && typeof MutationObserver !== "undefined") {

@@ -8,20 +8,19 @@ import {
   LockKey,
   Moon,
   Question,
-  ShieldCheck,
   ShieldWarning,
   SlidersHorizontal,
   SquaresFour,
   Sun,
 } from "@phosphor-icons/react";
 import type { TelemetrySnapshot } from "../types/telemetry";
-import { formatBytesPerSec } from "../utils/formatters";
 import type {
   DetailMode,
   UiLanguage,
   UiTheme,
   WorkspaceView,
 } from "../utils/friendlyLabels";
+import { BrandMark } from "./BrandMark";
 
 interface TopTelemetryBarProps {
   snapshot: TelemetrySnapshot;
@@ -55,14 +54,12 @@ export function TopTelemetryBar({
   workspaceView = "overview",
   onChangeWorkspaceView,
   onOpenGuide,
-  theme = "light",
+  theme = "dark",
   onToggleTheme,
 }: TopTelemetryBarProps) {
   const isElevated = snapshot.privilegeTier === "elevated";
   const quarantineCount = snapshot.quarantines.length;
   const alertCount = snapshot.alerts.length;
-  const totalNet =
-    snapshot.totalNetUpBytesPerSec + snapshot.totalNetDownBytesPerSec;
 
   const navItems: {
     id: WorkspaceView;
@@ -100,94 +97,77 @@ export function TopTelemetryBar({
 
   return (
     <header className="shrink-0 surface-bar border-b select-none">
-      <div className="h-[56px] lg:h-[60px] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-2 lg:gap-3">
-        {/* Left: Brand Identity + Friendly Health Status */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <svg
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-label="NadiOS Monogram"
-              className="shrink-0"
-            >
-              <rect
-                x="1"
-                y="1"
-                width="22"
-                height="22"
-                rx="6"
-                fill="#0f172a"
-                stroke="rgba(6, 182, 212, 0.45)"
-                strokeWidth="1.2"
-              />
-              <path
-                d="M6.5 17.5V6.5L17.5 17.5V6.5"
-                stroke="#f4f4f5"
-                strokeWidth="2.1"
-                strokeLinecap="square"
-                strokeLinejoin="miter"
-              />
-              <path
-                d="M3.5 12H8.5L10.5 8.2L13.2 15.8L15.2 12H20.5"
-                stroke="#06b6d4"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+      <div className="h-[58px] px-3 sm:px-4 lg:px-5 max-w-[1520px] w-full mx-auto flex items-center justify-between gap-2 lg:gap-4">
+        {/* Left: Brandkit Panel 3 Hardware Dock (White-Tile Mark + Solid Telemetry Pill + Self-CPU) */}
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <BrandMark size={28} />
             <div className="leading-tight">
               <span className="block text-[15px] font-semibold tracking-tight text-ink whitespace-nowrap">
                 NadiOS
               </span>
-              <span className="hidden xl:block text-[11px] text-muted-safe whitespace-nowrap">
-                {lang === "id"
-                  ? "Keamanan & Internet Laptop"
-                  : "PC Security & Network"}
+              <span className="hidden 2xl:block text-[11px] text-muted-safe whitespace-nowrap">
+                Every pulse. Every packet.
               </span>
             </div>
           </div>
 
-          {/* Friendly Live Status Pill */}
-          {mode === "rewind" ? (
-            <span
-              className="hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap badge-warn"
-              title={
-                lang === "id"
-                  ? "Sedang melihat rekaman masa lalu"
-                  : "Viewing past recorded state"
-              }
-            >
-              <span className="metric-mono">
+          <span
+            className="hidden md:block h-4 w-px bg-rule shrink-0"
+            aria-hidden="true"
+          />
+
+          {/* Solid High-Impact Brandkit Status Pill + Self-CPU Readout (Panel 3 DNA) */}
+          <div className="hidden md:flex items-center gap-1.5 shrink-0">
+            {mode === "rewind" ? (
+              <span
+                role="status"
+                className="inline-flex items-center rounded-md px-2.5 h-6 text-[11px] font-semibold metric-mono whitespace-nowrap pill-solid-warn"
+                title={
+                  lang === "id"
+                    ? "Sedang melihat rekaman masa lalu"
+                    : "Viewing past recorded state"
+                }
+              >
                 {lang === "id" ? "Rekaman Lalu" : "Rewind View"}
               </span>
-            </span>
-          ) : alertCount > 0 ? (
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1 text-[12px] font-semibold whitespace-nowrap badge-danger">
-              <ShieldWarning size={14} weight="regular" />
-              <span className="metric-mono">
-                {lang === "id"
-                  ? `${alertCount} Perlu Dicek`
-                  : `${alertCount} Needs Review`}
+            ) : alertCount > 0 ? (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1 rounded-md px-2.5 h-6 text-[11px] font-semibold metric-mono whitespace-nowrap pill-solid-crimson"
+              >
+                <ShieldWarning size={13} weight="bold" />
+                <span>
+                  {lang === "id"
+                    ? `${alertCount} Perlu Dicek`
+                    : `${alertCount} Needs Review`}
+                </span>
               </span>
-            </span>
-          ) : (
+            ) : (
+              <span
+                role="status"
+                className="inline-flex items-center rounded-md px-2.5 h-6 text-[11px] font-semibold whitespace-nowrap pill-solid-cyan"
+                title={
+                  lang === "id"
+                    ? "Pemantauan langsung berjalan setiap detik tanpa aktivitas mencurigakan"
+                    : "Real-time monitoring active every second with zero suspicious alerts"
+                }
+              >
+                {lang === "id" ? "Aman & Aktif" : "Safe & Live"}
+              </span>
+            )}
+
             <span
-              className="hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap badge-accent"
+              className="hidden xl:inline-flex items-center h-6 px-2 rounded-md surface-subtle text-[11px] metric-mono text-body whitespace-nowrap"
               title={
                 lang === "id"
-                  ? "Pemantauan langsung berjalan setiap detik tanpa aktivitas mencurigakan"
-                  : "Real-time monitoring active every second with zero suspicious alerts"
+                  ? "Beban CPU aplikasi NadiOS sendiri (sangat ringan)"
+                  : "NadiOS own low-overhead CPU footprint"
               }
             >
-              <span
-                className="w-2 h-2 rounded-full bg-[#06b6d4] live-pulse-dot"
-                aria-hidden="true"
-              />
-              <span>{lang === "id" ? "Aman & Aktif" : "Safe & Live"}</span>
+              {snapshot.nadiosCpuPercent.toFixed(1)}% CPU
             </span>
-          )}
+          </div>
 
           {!isElevated && (
             <button
@@ -198,33 +178,21 @@ export function TopTelemetryBar({
                   ? "Mode Standar aktif. Klik untuk membuka ulang sebagai Administrator agar penghitung KB/s, nama situs lengkap, dan Firewall aktif penuh."
                   : "Standard Mode active. Relaunch as Administrator to unlock per-app KB/s speed meters, full domain names, and Firewall blocking."
               }
-              className="hidden sm:inline-flex h-8 px-2.5 lg:px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold items-center gap-1.5 whitespace-nowrap cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] transition-colors"
+              className="hidden sm:inline-flex h-8 px-3 rounded-lg btn-primary text-[12px] font-semibold items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
-              <ArrowsOutSimple size={13} weight="regular" />
+              <ArrowsOutSimple size={13} weight="bold" />
               <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
             </button>
           )}
-
-          {isElevated && detailMode === "technical" && (
-            <span
-              className="hidden 2xl:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] metric-mono badge-neutral whitespace-nowrap"
-              title="Elevated Winsock2 raw packet capture active"
-            >
-              <ShieldCheck size={13} weight="regular" className="text-accent-safe" />
-              <span>
-                {totalNet > 0 ? formatBytesPerSec(totalNet) : "ADMIN"}
-              </span>
-            </span>
-          )}
         </div>
 
-        {/* Center (Desktop >=1024px): Spacious Segmented Workspace Navigation */}
+        {/* Center (Desktop >=1024px): Architectural Tab Rail with Crisp Signal Underline */}
         {onChangeWorkspaceView && (
           <nav
             aria-label={
               lang === "id" ? "Mode tampilan utama" : "Primary workspace view"
             }
-            className="hidden lg:flex items-center gap-1 p-1 rounded-xl surface-subtle shrink-0"
+            className="hidden lg:flex items-center h-full gap-1 shrink-0"
           >
             {navItems.map((item) => {
               const IconComp = item.icon;
@@ -235,15 +203,15 @@ export function TopTelemetryBar({
                   type="button"
                   onClick={() => onChangeWorkspaceView(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`h-8 px-2.5 xl:px-3 rounded-xl text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all active:scale-[0.98] ${
+                  className={`relative h-full px-3 text-[13px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                     active
-                      ? "surface-panel text-ink font-semibold"
-                      : "text-body hover:text-ink font-medium border border-transparent"
+                      ? "text-ink font-semibold"
+                      : "text-body hover:text-ink font-medium"
                   }`}
                 >
                   <IconComp
                     size={15}
-                    weight="regular"
+                    weight={active ? "fill" : "regular"}
                     className={active ? "text-accent-safe" : "text-muted-safe"}
                   />
                   <span className="xl:hidden">
@@ -252,14 +220,20 @@ export function TopTelemetryBar({
                   <span className="hidden xl:inline">
                     {lang === "id" ? item.longId : item.longEn}
                   </span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-2 right-2 h-[2px] bg-accent"
+                    />
+                  )}
                 </button>
               );
             })}
           </nav>
         )}
 
-        {/* Right: Calm Action Button + Unified Preferences Capsule */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Right: Safe Demo Trigger + Machined Preferences Rail */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleSimulation}
@@ -278,15 +252,17 @@ export function TopTelemetryBar({
                 ? "Simulasi aman 100%: buat contoh ancaman latihan untuk mencoba deteksi & blokir NadiOS"
                 : "100% safe demo: inject a synthetic threat to test NadiOS alerts, map arcs, and firewall blocking"
             }
-            className={`h-8 px-2.5 sm:px-3 rounded-xl text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
-              snapshot.simulationActive ? "badge-danger font-semibold" : "btn-secondary"
+            className={`h-8 px-3 rounded-lg text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              snapshot.simulationActive
+                ? "pill-solid-crimson font-semibold"
+                : "btn-secondary"
             }`}
           >
             <Lightning
               size={14}
-              weight="regular"
+              weight={snapshot.simulationActive ? "fill" : "regular"}
               className={
-                snapshot.simulationActive ? "text-danger-safe" : "text-accent-safe"
+                snapshot.simulationActive ? "" : "text-accent-safe"
               }
             />
             <span className="hidden sm:inline">
@@ -309,9 +285,9 @@ export function TopTelemetryBar({
                   ? "Lihat dan buka kembali aplikasi yang internetnya sedang diblokir oleh NadiOS"
                   : "View and unblock apps currently restricted in Windows Firewall"
               }
-              className="h-8 px-2.5 rounded-xl text-[12px] badge-danger font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors"
+              className="h-8 px-2.5 rounded-lg text-[12px] pill-solid-crimson font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-opacity hover:opacity-90"
             >
-              <LockKey size={14} weight="regular" />
+              <LockKey size={14} weight="bold" />
               <span className="metric-mono">
                 {lang === "id"
                   ? `Blokir (${quarantineCount})`
@@ -320,8 +296,8 @@ export function TopTelemetryBar({
             </button>
           )}
 
-          {/* Unified Secondary Utility Capsule */}
-          <div className="h-8 sm:h-9 px-1 rounded-xl surface-subtle flex items-center gap-0.5">
+          {/* Unified Secondary Controls Strip */}
+          <div className="flex items-center gap-0.5 pl-2 border-l border-hairline">
             <button
               type="button"
               onClick={onToggleMask}
@@ -332,16 +308,16 @@ export function TopTelemetryBar({
                   ? "Samarkan IP: sembunyikan angka alamat IP rumahmu saat rekam layar atau screenshot"
                   : "Hide IP: mask your IP addresses so screenshots and livestreams stay private"
               }
-              className={`h-7 px-1.5 sm:px-2 rounded-xl text-[11.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+              className={`h-8 px-2 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 snapshot.privacyMaskEnabled
                   ? "badge-accent"
-                  : "text-body hover:text-ink"
+                  : "text-body hover:text-ink hover:bg-well"
               }`}
             >
               {snapshot.privacyMaskEnabled ? (
-                <EyeSlash size={14} weight="regular" />
+                <EyeSlash size={15} weight="regular" />
               ) : (
-                <Eye size={14} weight="regular" />
+                <Eye size={15} weight="regular" />
               )}
               <span className="hidden 2xl:inline">
                 {lang === "id" ? "Samarkan IP" : "Hide IP"}
@@ -364,16 +340,16 @@ export function TopTelemetryBar({
                 }
                 title={
                   lang === "id"
-                    ? "Ganti antara tampilan Ringkas (kartu ramah pemula) atau Teknis (tabel PID, port, dan kuota detail)"
-                    : "Switch between Simple mode (friendly cards) and Pro mode (table with PIDs, ports, and quotas)"
+                    ? "Ganti antara tampilan Ringkas (ramah pemula) atau Teknis (tabel PID, port, dan kuota detail)"
+                    : "Switch between Simple mode (clean overview) and Pro mode (table with PIDs, ports, and quotas)"
                 }
-                className={`h-7 px-1.5 sm:px-2 xl:px-2.5 rounded-xl text-[11.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+                className={`h-8 px-2 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                   detailMode === "technical"
                     ? "badge-accent"
-                    : "text-body hover:text-ink"
+                    : "text-body hover:text-ink hover:bg-well"
                 }`}
               >
-                <SlidersHorizontal size={13} weight="regular" />
+                <SlidersHorizontal size={14} weight="regular" />
                 <span className="hidden xl:inline">
                   {detailMode === "technical"
                     ? lang === "id"
@@ -408,7 +384,7 @@ export function TopTelemetryBar({
                       ? "Ganti ke tampilan Terang"
                       : "Switch to Light theme"
                 }
-                className="h-7 w-7 rounded-xl text-body hover:text-ink inline-flex items-center justify-center cursor-pointer active:scale-[0.98] transition-colors"
+                className="h-8 w-8 rounded-lg text-body hover:text-ink hover:bg-well inline-flex items-center justify-center cursor-pointer transition-colors"
               >
                 {theme === "light" ? (
                   <Moon size={15} weight="regular" />
@@ -427,7 +403,7 @@ export function TopTelemetryBar({
                     ? "Switch interface language to English"
                     : "Ganti bahasa antarmuka ke Bahasa Indonesia"
                 }
-                className="h-7 px-1.5 sm:px-2 rounded-xl text-[11.5px] metric-mono font-semibold text-body hover:text-ink cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap"
+                className="h-8 px-2 rounded-lg text-[12px] metric-mono font-semibold text-body hover:text-ink hover:bg-well cursor-pointer transition-colors whitespace-nowrap"
               >
                 {lang === "id" ? "ID" : "EN"}
               </button>
@@ -445,7 +421,7 @@ export function TopTelemetryBar({
                     ? "Panduan 30 detik & kamus istilah (?)"
                     : "30-second guide & plain glossary (?)"
                 }
-                className="h-7 px-1.5 sm:px-2 rounded-xl text-[11.5px] font-medium text-accent-safe hover:text-ink inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition-colors whitespace-nowrap"
+                className="h-8 px-2 rounded-lg text-[12px] font-medium text-accent-safe hover:text-ink hover:bg-well inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
               >
                 <Question size={15} weight="regular" />
                 <span className="hidden xl:inline">
@@ -457,7 +433,7 @@ export function TopTelemetryBar({
         </div>
       </div>
 
-      {/* Explicit Compact/Mobile Workspace Switcher (<1024px: Win11 Half-Snap, Tablet, Mobile) */}
+      {/* Explicit Compact Workspace Switcher (<1024px: Win11 Half-Snap, Tablet, Mobile) */}
       {onChangeWorkspaceView && (
         <nav
           aria-label={
@@ -465,9 +441,9 @@ export function TopTelemetryBar({
               ? "Mode tampilan layar ringkas"
               : "Compact workspace switcher"
           }
-          className="lg:hidden border-t border-hairline px-3 py-1.5"
+          className="lg:hidden border-t border-hairline px-3"
         >
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl surface-subtle">
+          <div className="grid grid-cols-3">
             {navItems.map((item) => {
               const IconComp = item.icon;
               const active = workspaceView === item.id;
@@ -477,15 +453,15 @@ export function TopTelemetryBar({
                   type="button"
                   onClick={() => onChangeWorkspaceView(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`h-8 px-2 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-all active:scale-[0.98] ${
+                  className={`relative h-9 px-2 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-colors ${
                     active
-                      ? "surface-panel text-ink font-semibold"
+                      ? "text-ink font-semibold"
                       : "text-body hover:text-ink font-medium"
                   }`}
                 >
                   <IconComp
                     size={14}
-                    weight="regular"
+                    weight={active ? "fill" : "regular"}
                     className={
                       active
                         ? "text-accent-safe shrink-0"
@@ -495,6 +471,12 @@ export function TopTelemetryBar({
                   <span className="truncate">
                     {lang === "id" ? item.shortId : item.shortEn}
                   </span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-3 right-3 h-[2px] bg-accent"
+                    />
+                  )}
                 </button>
               );
             })}

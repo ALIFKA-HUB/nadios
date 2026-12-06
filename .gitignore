@@ -18,3 +18,6 @@ Thumbs.db
 hairline-*-look.png
 hairline-*-rest.png
 hairline-*-answer.png
+
+# Hallmark audit snapshots
+.hallmark/

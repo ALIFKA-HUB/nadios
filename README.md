@@ -74,15 +74,16 @@ flowchart LR
 
 ---
 
-## Tactical Cockpit & Interactive Hairline Instrument
+## Midnight Bento Dashboard & Interactive Hairline Instrument
 
-The cockpit UI follows `DESIGN.md` with Deep Obsidian surfaces (`#09090b` -> `#0f1216` -> `#161b22`), single locked accent **Signal Cyan (`#06b6d4`)**, bundled **Geist Sans** + **Geist Mono** (`tabular-nums slashed-zero` on every counter), and `@phosphor-icons/react` iconography.
+The workspace UI follows `DESIGN.md` with default **Midnight Slate** dark surfaces (`#0b0f17` -> `#121824` -> `#172030`) plus a one-click **Daylight Slate** light theme toggle, single locked accent **Signal Cyan (`#06b6d4`)**, bundled **Geist Sans** + **Geist Mono** (`tabular-nums slashed-zero` on every counter), and `@phosphor-icons/react` iconography.
 
 When zero anomalies are active (or via the **Seismograph** tab in the Inspector Drawer), NadiOS embeds the interactive isometric single-line instrument [assets/hairline-seismograph.html](./assets/hairline-seismograph.html) built on `@lucasmarkes/hairline`. Moving the pointer slides the spring-mounted stylus carriage across the 12 recorded pulse slices.
 
 ### Keyboard Shortcuts & Friendly Controls
-- **Workspace Views (`Ringkasan | Peta | Aplikasi`):** View the full unified cockpit, or expand the World Connection Map or Application Monitor to full comfortable window height
-- **Detail Toggle (`Ringkas / Teknis`):** Default beginner-friendly view translates `.exe` names, protocols, and alerts into everyday human sentences; switching to `Teknis` (`Pro`) reveals `PID`, remote ports, raw protocol tags, and cumulative session quotas
+- **Workspace Views (`Ringkasan | Peta | Aplikasi`):** View the spacious Bento home summary, or expand the World Connection Map or Application Monitor to full comfortable window height
+- **Detail Toggle (`Ringkas / Teknis`):** Default beginner-friendly view renders human-readable app cards without `.exe` clutter; switching to `Teknis` (`Pro`) reveals `PID`, remote ports, raw protocol tags, and cumulative session quotas
+- **Theme Switch (`Gelap / Terang`):** Launches in Midnight Slate dark mode by default with instant one-click switching to Daylight Slate light mode
 - **Language Switch (`ID / EN`):** Instant one-click switch between Bahasa Indonesia and English
 - `?`: Open or close the 30-second visual Quick Guide & plain-language glossary
 - `/`: Focus the application, website, and country search input
@@ -104,13 +105,13 @@ When zero anomalies are active (or via the **Seismograph** tab in the Inspector 
 # 1. Install frontend packages
 npm install
 
-# 2. Run Rust unit and Win32 smoke tests (29 tests)
+# 2. Run Rust unit and Win32 smoke tests (30 tests)
 cargo test --manifest-path src-tauri/Cargo.toml
 
 # 3. Verify Rust compilation with zero warnings
 cargo check --manifest-path src-tauri/Cargo.toml
 
-# 4. Run frontend Vitest unit + Anti-AI-Slop audit suites (9 tests)
+# 4. Run frontend Vitest unit + Anti-AI-Slop audit suites (27 tests)
 npm test -- --run
 
 # 5. Build production frontend bundle
@@ -125,6 +126,6 @@ npm run tauri dev
 ## Repository Blueprint
 
 - [PRD.md](./PRD.md): Functional requirements and 25-second demo storyboard
-- [DESIGN.md](./DESIGN.md): Obsidian color tokens, typography rules, and Anti-Slop checklist
+- [DESIGN.md](./DESIGN.md): Midnight & Daylight Slate Bento tokens, typography rules, and Anti-Slop checklist
 - [ARCHITECTURE.md](./ARCHITECTURE.md): Win32 subsystem, zero-copy dissector, and memory budget proof
 - [COMMIT_PLAN.md](./COMMIT_PLAN.md): 8-branch milestone and 52-commit engineering roadmap
