@@ -31,26 +31,15 @@ interface ProtocolAnomalyPanelProps {
   compactSeismograph?: boolean;
 }
 
-const PROTOCOL_BAR_COLORS_DARK: Record<string, string> = {
-  https: "#06b6d4",
-  quic: "#22d3ee",
-  dns: "#94a3b8",
-  http: "#f59e0b",
-  ssh: "#0891b2",
-  ntp: "#cbd5e1",
-  rawTcp: "#f43f5e",
-  rawUdp: "#fb7185",
-};
-
-const PROTOCOL_BAR_COLORS_LIGHT: Record<string, string> = {
-  https: "#0891b2",
-  quic: "#06b6d4",
-  dns: "#475569",
-  http: "#d97706",
-  ssh: "#0e7490",
-  ntp: "#334155",
-  rawTcp: "#e11d48",
-  rawUdp: "#be123c",
+const PROTOCOL_BAR_TOKENS: Record<string, string> = {
+  https: "var(--proto-https)",
+  quic: "var(--proto-quic)",
+  dns: "var(--proto-dns)",
+  http: "var(--proto-http)",
+  ssh: "var(--proto-ssh)",
+  ntp: "var(--proto-ntp)",
+  rawTcp: "var(--proto-raw-tcp)",
+  rawUdp: "var(--proto-raw-udp)",
 };
 
 export function ProtocolAnomalyPanel({
@@ -66,18 +55,15 @@ export function ProtocolAnomalyPanel({
   embedded = false,
   compactSeismograph = true,
 }: ProtocolAnomalyPanelProps) {
-  const barPalette =
-    theme === "light" ? PROTOCOL_BAR_COLORS_LIGHT : PROTOCOL_BAR_COLORS_DARK;
-  const fallbackBarColor = theme === "light" ? "#475569" : "#94a3b8";
   return (
     <section
       className={
         embedded
           ? "flex flex-col"
-          : "h-full flex flex-col min-h-0 overflow-hidden rounded-2xl surface-panel"
+          : "h-full flex flex-col min-h-0 overflow-hidden rounded-xl surface-panel"
       }
     >
-      {/* Header */}
+      {/* Machined Header */}
       {!embedded && (
         <div className="px-4 py-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -86,7 +72,7 @@ export function ProtocolAnomalyPanel({
               weight="regular"
               className="text-accent-safe shrink-0"
             />
-            <h2 className="text-[15px] font-semibold tracking-tight text-ink truncate">
+            <h2 className="text-[14.5px] font-semibold tracking-tight text-ink truncate">
               {lang === "id"
                 ? "Radar Keamanan & Jenis Koneksi"
                 : "Security Radar & Traffic Types"}
@@ -94,8 +80,8 @@ export function ProtocolAnomalyPanel({
           </div>
 
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono shrink-0 ${
-              alerts.length > 0 ? "badge-danger" : "badge-accent"
+            className={`rounded-md px-2.5 h-6 inline-flex items-center text-[11px] font-semibold metric-mono shrink-0 ${
+              alerts.length > 0 ? "pill-solid-crimson" : "badge-accent"
             }`}
           >
             {alerts.length > 0
@@ -109,10 +95,10 @@ export function ProtocolAnomalyPanel({
         </div>
       )}
 
-      {/* Friendly Traffic Share Breakdown (Collapsed in embedded mode when active alerts demand focus) */}
+      {/* Traffic Share Breakdown (Collapsed in embedded mode when active alerts demand focus) */}
       {(!embedded || alerts.length === 0) && (
         <div className="px-4 py-2.5 border-b border-hairline shrink-0">
-          <div className="h-2.5 w-full rounded-full surface-subtle flex overflow-hidden">
+          <div className="h-2 w-full rounded-sm bg-paper border border-hairline flex overflow-hidden gap-px">
             {protocolTotals.length > 0 ? (
               protocolTotals.map((item) => {
                 const info = friendlyProtocolInfo(item.protocol, lang);
@@ -122,7 +108,7 @@ export function ProtocolAnomalyPanel({
                     style={{
                       width: `${Math.max(item.percent, 2)}%`,
                       backgroundColor:
-                        barPalette[item.protocol] ?? fallbackBarColor,
+                        PROTOCOL_BAR_TOKENS[item.protocol] ?? "var(--text-muted)",
                     }}
                     title={`${info.friendlyLabel}: ${item.percent.toFixed(1)}% - ${info.explanation}`}
                   />
@@ -133,7 +119,7 @@ export function ProtocolAnomalyPanel({
             )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px]">
             {protocolTotals.length === 0 ? (
               <span className="text-muted-safe">
                 {lang === "id"
@@ -150,10 +136,11 @@ export function ProtocolAnomalyPanel({
                     title={info.explanation}
                   >
                     <span
-                      className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+                      className="inline-block w-2 h-2 rounded-xs shrink-0"
                       style={{
                         backgroundColor:
-                          barPalette[item.protocol] ?? fallbackBarColor,
+                          PROTOCOL_BAR_TOKENS[item.protocol] ??
+                          "var(--text-muted)",
                       }}
                     />
                     <span className="text-body">
@@ -172,7 +159,7 @@ export function ProtocolAnomalyPanel({
         </div>
       )}
 
-      {/* Body: Calm All-Clear + Hairline Instrument OR Plain-Language Alert Cards */}
+      {/* Body: Calm All-Clear + Hairline Instrument OR Hairline-Divided Alert Rows */}
       <div
         className={`flex-1 min-h-0 ${
           alerts.length === 0
@@ -181,11 +168,11 @@ export function ProtocolAnomalyPanel({
         }`}
       >
         {alerts.length === 0 ? (
-          <div className="flex-1 flex flex-col justify-between p-3 gap-2.5 min-h-0">
-            <div className="rounded-xl surface-subtle px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex-1 flex flex-col justify-between min-h-0">
+            <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck
-                  size={17}
+                  size={16}
                   weight="regular"
                   className="text-accent-safe shrink-0"
                 />
@@ -197,19 +184,19 @@ export function ProtocolAnomalyPanel({
               </div>
               {compactSeismograph && (
                 <span className="metric-mono text-[10.5px] text-accent-safe font-semibold shrink-0 whitespace-nowrap">
-                  {lang === "id" ? "GESER SENSOR" : "MOVE POINTER"}
+                  {lang === "id" ? "Geser Sensor" : "Move Pointer"}
                 </span>
               )}
             </div>
 
             {compactSeismograph && (
-              <div className="flex-1 min-h-[200px] lg:min-h-0">
+              <div className="flex-1 min-h-[200px] lg:min-h-0 p-2">
                 <HairlineSeismograph compact theme={theme} lang={lang} />
               </div>
             )}
           </div>
         ) : (
-          <div className={embedded ? "p-2.5 space-y-2" : "p-3 space-y-2.5"}>
+          <div className="divide-y divide-[var(--border-subtle)]">
             {alerts.map((alert) => {
               const copy = friendlyAlertCopy(alert, lang);
               const procMeta = describeProcess(alert.processName, false, lang);
@@ -219,14 +206,14 @@ export function ProtocolAnomalyPanel({
                 <div
                   key={alert.id}
                   className={`${
-                    embedded ? "p-2.5 space-y-1.5" : "p-3 space-y-2"
-                  } rounded-xl badge-danger`}
+                    embedded ? "px-3.5 py-2.5 space-y-1.5" : "px-4 py-3.5 space-y-2"
+                  } bg-[var(--danger-soft-bg)]`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       <WarningOctagon
-                        size={18}
-                        weight="regular"
+                        size={17}
+                        weight="fill"
                         className="text-danger-safe shrink-0 mt-0.5"
                       />
                       <div className="min-w-0 flex-1">
@@ -244,10 +231,10 @@ export function ProtocolAnomalyPanel({
                     </div>
 
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
+                      className={`rounded-md px-2 h-5 inline-flex items-center text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${
                         alert.severity === "critical"
-                          ? "badge-danger"
-                          : "badge-warn"
+                          ? "pill-solid-crimson"
+                          : "pill-solid-warn"
                       }`}
                     >
                       {copy.severityLabel}
@@ -255,7 +242,7 @@ export function ProtocolAnomalyPanel({
                   </div>
 
                   {!embedded && (
-                    <p className="text-[12px] text-ink surface-panel rounded-xl px-3 py-2">
+                    <p className="text-[12px] text-ink bg-plate rounded-lg border border-hairline px-3 py-2 leading-snug">
                       {copy.recommendation}
                     </p>
                   )}
@@ -270,7 +257,7 @@ export function ProtocolAnomalyPanel({
                     <button
                       type="button"
                       onClick={() => onInspectPid(alert.pid)}
-                      className="h-8 px-3 rounded-xl surface-panel text-[12px] font-medium text-ink hover:border-[#06b6d4] inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+                      className="h-8 px-3 rounded-lg btn-secondary text-[12px] font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <MagnifyingGlass size={13} weight="regular" />
                       <span>
@@ -284,9 +271,9 @@ export function ProtocolAnomalyPanel({
                           onClick={() =>
                             onQuarantine(alert.exePath, alert.processName)
                           }
-                          className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                          className="h-8 px-3 rounded-lg btn-primary text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
-                          <ShieldSlash size={14} weight="regular" />
+                          <ShieldSlash size={14} weight="bold" />
                           <span>
                             {lang === "id"
                               ? "Blokir Internet"
@@ -298,9 +285,9 @@ export function ProtocolAnomalyPanel({
                           <button
                             type="button"
                             onClick={onElevate}
-                            className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                            className="h-8 px-3 rounded-lg btn-primary text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
-                            <ArrowsOutSimple size={13} weight="regular" />
+                            <ArrowsOutSimple size={13} weight="bold" />
                             <span>
                               {lang === "id" ? "Mode Admin" : "Admin Mode"}
                             </span>
