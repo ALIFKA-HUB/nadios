@@ -336,7 +336,7 @@ export default function App() {
     >
       <a
         href="#main-cockpit"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3.5 focus:py-2 focus:rounded-xl focus:bg-[#06b6d4] focus:text-[#09090b] focus:text-[12px] focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3.5 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-accent-ink focus:text-[12px] focus:font-semibold"
       >
         {lang === "id" ? "Langsung ke isi utama" : "Skip to main content"}
       </a>
@@ -359,11 +359,11 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
       />
 
-      {/* Spacious Padded Bento Workspace */}
-      <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-3 px-3.5 py-3 lg:px-5 lg:py-3.5 max-w-[1640px] w-full mx-auto">
+      {/* Machined Brandkit Obsidian Workspace */}
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-3 px-3 sm:px-4 lg:px-5 py-3 max-w-[1520px] w-full mx-auto">
         {/* Rewind Mode Unmistakable Banner */}
         {engine.mode === "rewind" && (
-          <div className="shrink-0 rounded-2xl badge-warn px-4 py-2.5 flex items-center justify-between gap-2 text-[13px]">
+          <div className="shrink-0 rounded-xl badge-warn px-4 py-2.5 flex items-center justify-between gap-2 text-[13px]">
             <div className="flex items-center gap-2 text-ink min-w-0">
               <ClockCounterClockwise
                 size={17}
@@ -393,9 +393,9 @@ export default function App() {
             <button
               type="button"
               onClick={engine.returnToLive}
-              className="h-8 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap shrink-0"
+              className="h-8 px-3 rounded-lg btn-primary text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ArrowCounterClockwise size={13} weight="regular" />
+              <ArrowCounterClockwise size={13} weight="bold" />
               <span>
                 {lang === "id" ? "Kembali ke Live" : "Return to Live"}
               </span>
@@ -414,10 +414,10 @@ export default function App() {
           />
         )}
 
-        {/* Transient Action Feedback Toast Card */}
+        {/* Transient Action Feedback Toast Strip */}
         {engine.statusMessage && (
           <div
-            className={`shrink-0 rounded-2xl px-4 py-2 flex items-center justify-between gap-2 text-[12.5px] ${
+            className={`shrink-0 rounded-xl px-4 py-2 flex items-center justify-between gap-2 text-[12.5px] ${
               engine.statusTone === "warning" ? "badge-warn" : "badge-accent"
             }`}
           >
@@ -444,9 +444,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => void engine.elevatePrivileges()}
-                  className="h-7 px-3 rounded-xl bg-[#06b6d4] text-[#09090b] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[#22d3ee] active:scale-[0.98] whitespace-nowrap"
+                  className="h-7 px-3 rounded-lg btn-primary text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowsOutSimple size={12} weight="regular" />
+                  <ArrowsOutSimple size={12} weight="bold" />
                   <span>{lang === "id" ? "Mode Admin" : "Admin Mode"}</span>
                 </button>
               )}
@@ -458,7 +458,7 @@ export default function App() {
                     ? "Tutup pemberitahuan"
                     : "Dismiss status notice"
                 }
-                className="h-7 w-7 rounded-xl text-body hover:text-ink inline-flex items-center justify-center cursor-pointer"
+                className="h-7 w-7 rounded-lg text-body hover:text-ink hover:bg-well inline-flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X size={14} weight="regular" />
               </button>
@@ -489,47 +489,69 @@ export default function App() {
                 />
               </div>
 
-              <div className="lg:col-span-5 min-h-[320px] lg:min-h-0 rounded-2xl surface-panel flex flex-col overflow-hidden">
-                {/* Smart Right-Pane Mode Switcher */}
-                <div className="px-3.5 py-2.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl surface-subtle w-full">
+              <div className="lg:col-span-5 min-h-[320px] lg:min-h-0 rounded-xl surface-panel flex flex-col overflow-hidden">
+                {/* Architectural Right-Pane Tab Rail (Zero Pill-in-Pill Nesting) */}
+                <div className="border-b border-hairline px-2 shrink-0">
+                  <div className="grid grid-cols-2">
                     <button
                       type="button"
                       onClick={() => setOverviewRightPane("radarSummary")}
-                      className={`h-8 px-2.5 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-all active:scale-[0.98] ${
+                      className={`relative h-10 px-2.5 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-colors ${
                         overviewRightPane === "radarSummary"
-                          ? "surface-panel text-ink font-semibold"
+                          ? "text-ink font-semibold"
                           : "text-body hover:text-ink font-medium"
                       }`}
                     >
                       <GlobeHemisphereEast
                         size={14}
-                        weight="regular"
-                        className="text-accent-safe shrink-0"
+                        weight={
+                          overviewRightPane === "radarSummary"
+                            ? "fill"
+                            : "regular"
+                        }
+                        className={
+                          overviewRightPane === "radarSummary"
+                            ? "text-accent-safe shrink-0"
+                            : "text-muted-safe shrink-0"
+                        }
                       />
                       <span className="truncate">
                         {lang === "id" ? "Peta & Keamanan" : "Map & Security"}
                       </span>
                       {engine.snapshot.alerts.length > 0 && (
-                        <span className="rounded-full px-1.5 py-0.2 badge-danger text-[10px] metric-mono font-semibold">
+                        <span className="rounded-md px-1.5 h-4 inline-flex items-center pill-solid-crimson text-[10px] metric-mono font-semibold shrink-0">
                           {engine.snapshot.alerts.length}
                         </span>
+                      )}
+                      {overviewRightPane === "radarSummary" && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-3 right-3 h-[2px] bg-accent"
+                        />
                       )}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setOverviewRightPane("appInspector")}
-                      className={`h-8 px-2.5 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-all active:scale-[0.98] ${
+                      className={`relative h-10 px-2.5 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap truncate transition-colors ${
                         overviewRightPane === "appInspector"
-                          ? "surface-panel text-ink font-semibold"
+                          ? "text-ink font-semibold"
                           : "text-body hover:text-ink font-medium"
                       }`}
                     >
                       <Crosshair
                         size={14}
-                        weight="regular"
-                        className="text-accent-safe shrink-0"
+                        weight={
+                          overviewRightPane === "appInspector"
+                            ? "fill"
+                            : "regular"
+                        }
+                        className={
+                          overviewRightPane === "appInspector"
+                            ? "text-accent-safe shrink-0"
+                            : "text-muted-safe shrink-0"
+                        }
                       />
                       <span className="truncate">
                         {selectedAppName
@@ -538,6 +560,12 @@ export default function App() {
                             ? "Detail Aplikasi"
                             : "App Details"}
                       </span>
+                      {overviewRightPane === "appInspector" && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-3 right-3 h-[2px] bg-accent"
+                        />
+                      )}
                     </button>
                   </div>
                 </div>

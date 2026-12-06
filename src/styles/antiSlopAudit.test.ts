@@ -145,7 +145,7 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     expect(dockCode.includes("Return to Live")).toBe(false);
   });
 
-  it("enforces Midnight Slate (dark) as the initial default across index.html, tokens.css, App.tsx, and DESIGN.md", async () => {
+  it("enforces Deep Obsidian (dark) OKLCH tokens, zero JSX hex color literals, and Hallmark base floor", async () => {
     const indexHtml = rootDocs["../../index.html"] ?? "";
     expect(indexHtml).toContain('data-theme="dark"');
     expect(indexHtml).toContain('class="dark"');
@@ -164,8 +164,12 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     );
     expect(darkRootMatch).toBeGreaterThanOrEqual(0);
     expect(lightRootMatch).toBeGreaterThan(darkRootMatch);
-    expect(tokensCss.toLowerCase()).toMatch(/--bg-canvas:\s*#0b0f17/);
-    expect(tokensCss.toLowerCase()).toMatch(/--text-muted:\s*#94a3b8/);
+    expect(tokensCss.toLowerCase()).toMatch(
+      /--bg-canvas:\s*oklch\(13\.8%\s+0\.005\s+240\)/
+    );
+    expect(tokensCss.toLowerCase()).toMatch(
+      /--text-muted:\s*oklch\(70\.5%\s+0\.025\s+245\)/
+    );
 
     const appCode = srcFiles["../App.tsx"] ?? "";
     expect(appCode).toContain(
@@ -173,7 +177,24 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
     );
 
     const designDoc = rootDocs["../../DESIGN.md"] ?? "";
-    expect(designDoc).toContain("`Midnight Slate` Dark Default");
+    expect(designDoc).toContain("`Deep Obsidian` Dark Default");
+
+    // Hallmark Floor Gate 48 & 10a: zero literal hex Tailwind classes or transition-all across UI components
+    const literalHexClassPattern =
+      /\b(?:bg|text|border|ring|fill|stroke)-\[#[0-9a-fA-F]{3,8}/;
+    for (const [filePath, code] of Object.entries(srcFiles)) {
+      if (filePath.endsWith(".test.ts") || filePath.endsWith(".test.tsx")) {
+        continue;
+      }
+      expect(
+        literalHexClassPattern.test(code),
+        `Literal hex utility class forbidden in ${filePath}; use @theme static token utility`
+      ).toBe(false);
+      expect(
+        /\btransition-all\b/.test(code),
+        `transition-all forbidden in ${filePath}; transition explicit properties only`
+      ).toBe(false);
+    }
   });
 
   it("registers semantic token utilities with Tailwind v4 @utility and layers composite surfaces in @layer components", async () => {
@@ -182,9 +203,13 @@ describe("NadiOS Anti-AI-Slop Pre-Flight Audit (DESIGN.md Section 5)", () => {
       readFileSync: (path: URL, encoding: string) => string;
     };
     const tokensCss = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+    const baseCss = readFileSync(new URL("./base.css", import.meta.url), "utf8");
 
+    expect(tokensCss).toContain('@import "./base.css" layer(base);');
     expect(tokensCss).toContain("@layer components {");
-    expect(tokensCss).toContain("input::placeholder");
+    expect(baseCss).toContain("input::placeholder");
+    expect(baseCss).toContain("overflow-x: clip;");
+    expect(baseCss).toContain("button:disabled");
     for (const utilName of [
       "metric-mono",
       "border-hairline",
