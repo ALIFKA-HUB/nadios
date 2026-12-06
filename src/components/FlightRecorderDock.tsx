@@ -54,6 +54,14 @@ export function FlightRecorderDock({
     timeline[timeline.length - 1] ??
     null;
 
+  const activeIdx = useMemo(() => {
+    const idx = timeline.findIndex((t) => t.seq === activeSeq);
+    return idx >= 0 ? idx : Math.max(0, timeline.length - 1);
+  }, [timeline, activeSeq]);
+
+  const playheadRatio =
+    timeline.length > 1 ? activeIdx / (timeline.length - 1) : 1;
+
   const latestAnomalyTick = useMemo(() => {
     for (let i = timeline.length - 1; i >= 0; i--) {
       if (timeline[i].hasAnomaly) {
@@ -98,8 +106,8 @@ export function FlightRecorderDock({
           : formatRewindOffset(offsetSecs);
       const anomalySuffix = tick.hasAnomaly
         ? lang === "id"
-          ? " | Ada Masalah!"
-          : " | Alert!"
+          ? " | Masalah"
+          : " | Alert"
         : "";
 
       badge.textContent = `${timeLabel} | CPU ${tick.systemCpuPercent.toFixed(1)}% | Net ${formatBytesPerSec(tick.totalNetBytesPerSec)}${anomalySuffix}`;
@@ -164,20 +172,30 @@ export function FlightRecorderDock({
     if (!ctx) return;
 
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = isLight ? "#eaf0f7" : "#141c2b";
+    ctx.fillStyle = isLight ? "#e6ecf3" : "#0d0f14";
     ctx.fillRect(0, 0, width, height);
 
-    ctx.strokeStyle = isLight
-      ? "rgba(15, 23, 42, 0.06)"
-      : "rgba(255, 255, 255, 0.06)";
-    ctx.lineWidth = 1;
-    [0.5].forEach((frac) => {
-      const y = Math.round(height * frac) + 0.5;
+    // Brandkit Panel 9 Machined Ruler Ticks (Major & Minor Vertical Calibration Marks)
+    const tickSpacing = 22;
+    const tickCount = Math.floor(width / tickSpacing);
+    for (let i = 1; i < tickCount; i++) {
+      const x = Math.round(i * tickSpacing) + 0.5;
+      const isMajor = i % 5 === 0;
+      const tickH = isMajor ? height * 0.58 : height * 0.34;
+      const top = (height - tickH) / 2;
+      ctx.strokeStyle = isLight
+        ? isMajor
+          ? "rgba(15, 23, 42, 0.22)"
+          : "rgba(15, 23, 42, 0.11)"
+        : isMajor
+          ? "rgba(244, 244, 245, 0.20)"
+          : "rgba(244, 244, 245, 0.09)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, top + tickH);
       ctx.stroke();
-    });
+    }
 
     if (timeline.length === 0) return;
 
@@ -187,47 +205,47 @@ export function FlightRecorderDock({
     );
     const denom = Math.max(1, timeline.length - 1);
 
-    // Anomaly vertical incident markers
+    // Alert Crimson vertical incident bars
     for (let i = 0; i < timeline.length; i++) {
       if (!timeline[i].hasAnomaly) continue;
       const x = (i / denom) * width;
       ctx.fillStyle = isLight
-        ? "rgba(225, 29, 72, 0.18)"
-        : "rgba(244, 63, 94, 0.24)";
+        ? "rgba(225, 29, 72, 0.22)"
+        : "rgba(244, 63, 94, 0.26)";
       ctx.fillRect(x - 2, 0, 4, height);
       ctx.fillStyle = isLight ? "#e11d48" : "#f43f5e";
-      ctx.fillRect(x - 1, 0, 2.5, 7);
+      ctx.fillRect(x - 1, 0, 2, 8);
     }
 
-    // Network throughput area + Signal Cyan stroke
+    // Signal Cyan Network Throughput Trace
     ctx.beginPath();
     timeline.forEach((tick, i) => {
       const x = (i / denom) * width;
       const y =
-        height - 4 - (tick.totalNetBytesPerSec / maxNet) * (height - 12);
+        height - 5 - (tick.totalNetBytesPerSec / maxNet) * (height - 14);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = isLight ? "#0891b2" : "#06b6d4";
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.75;
     ctx.stroke();
 
     ctx.lineTo(width, height);
     ctx.lineTo(0, height);
     ctx.closePath();
     ctx.fillStyle = isLight
-      ? "rgba(6, 182, 212, 0.15)"
-      : "rgba(6, 182, 212, 0.13)";
+      ? "rgba(8, 145, 178, 0.13)"
+      : "rgba(6, 182, 212, 0.12)";
     ctx.fill();
 
-    // System CPU % Slate trace
+    // Tactical Slate CPU Trace
     ctx.beginPath();
     timeline.forEach((tick, i) => {
       const x = (i / denom) * width;
       const y =
         height -
-        4 -
-        (Math.min(100, tick.systemCpuPercent) / 100) * (height - 12);
+        5 -
+        (Math.min(100, tick.systemCpuPercent) / 100) * (height - 14);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
@@ -235,12 +253,10 @@ export function FlightRecorderDock({
     ctx.lineWidth = 1.15;
     ctx.stroke();
 
-    // Active playhead marker + tactile slider thumb
-    const activeIdx = timeline.findIndex((t) => t.seq === activeSeq);
-    const playIdx = activeIdx >= 0 ? activeIdx : timeline.length - 1;
+    // Brandkit Panel 9 Luminous Vertical Glass Playhead Needle
     const playX = Math.min(
       width - 5,
-      Math.max(5, Math.round((playIdx / denom) * width) + 0.5)
+      Math.max(5, Math.round(playheadRatio * width) + 0.5)
     );
     const playheadColor =
       mode === "rewind"
@@ -251,22 +267,30 @@ export function FlightRecorderDock({
           ? "#0891b2"
           : "#06b6d4";
 
+    // Subtle localized needle halo strictly on the needle inside canvas
+    const grad = ctx.createLinearGradient(playX - 10, 0, playX + 10, 0);
+    grad.addColorStop(0, "rgba(6, 182, 212, 0)");
+    grad.addColorStop(
+      0.5,
+      mode === "rewind"
+        ? "rgba(245, 158, 11, 0.28)"
+        : "rgba(6, 182, 212, 0.30)"
+    );
+    grad.addColorStop(1, "rgba(6, 182, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(playX - 10, 0, 20, height);
+
     ctx.strokeStyle = playheadColor;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(playX, 0);
     ctx.lineTo(playX, height);
     ctx.stroke();
 
+    // Top needle cap
     ctx.fillStyle = playheadColor;
-    ctx.beginPath();
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(playX - 6, 1, 12, 9, 4);
-    } else {
-      ctx.rect(playX - 6, 1, 12, 9);
-    }
-    ctx.fill();
-  }, [timeline, activeSeq, mode, isLight]);
+    ctx.fillRect(playX - 4, 0, 8, 3);
+  }, [timeline, playheadRatio, mode, isLight]);
 
   useEffect(() => {
     drawOscilloscope();
@@ -277,13 +301,20 @@ export function FlightRecorderDock({
     return () => observer.disconnect();
   }, [drawOscilloscope]);
 
+  const readoutPillText =
+    mode === "rewind"
+      ? formatRewindOffset(secondsBack)
+      : lang === "id"
+        ? "LIVE 1Hz"
+        : "LIVE 1Hz";
+
   return (
-    <footer className="shrink-0 rounded-2xl surface-panel px-4 py-2.5 flex flex-col gap-1.5 select-none">
-      {/* Friendly Header & Time-Travel Controls */}
+    <footer className="shrink-0 rounded-xl surface-panel px-4 py-2.5 flex flex-col gap-2 select-none">
+      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div className="flex items-center gap-2.5 min-w-0">
           <Waveform
-            size={16}
+            size={15}
             weight="regular"
             className="text-accent-safe shrink-0"
           />
@@ -293,69 +324,40 @@ export function FlightRecorderDock({
               : "15-Minute Time Machine"}
           </span>
 
-          {mode === "rewind" ? (
-            <button
-              type="button"
-              onClick={onReturnToLive}
-              title={
-                lang === "id"
-                  ? "Klik untuk kembali ke pemantauan langsung (Live)"
-                  : "Click to return to live monitoring"
-              }
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap badge-warn cursor-pointer active:scale-[0.98]"
-            >
-              {lang === "id"
+          <span
+            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap ${
+              mode === "rewind" ? "pill-solid-warn" : "badge-accent"
+            }`}
+          >
+            {mode === "rewind"
+              ? lang === "id"
                 ? `Mundur ${formatRewindOffset(secondsBack)}`
-                : `Rewind ${formatRewindOffset(secondsBack)}`}
-            </button>
-          ) : (
-            <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold metric-mono whitespace-nowrap badge-accent">
-              {lang === "id" ? "Rekam Langsung" : "Recording Live"}
-            </span>
-          )}
+                : `Rewind ${formatRewindOffset(secondsBack)}`
+              : lang === "id"
+                ? "Rekam Langsung"
+                : "Recording Live"}
+          </span>
 
-          {/* Plain Legend */}
-          <div className="hidden xl:flex items-center gap-3 text-[11.5px] text-body ml-1">
+          {/* Clean Legend using Token Classes (Zero Literal Hex) */}
+          <div className="hidden lg:flex items-center gap-3 text-[11.5px] text-body ml-1">
             <span className="inline-flex items-center gap-1.5">
-              <span
-                className={`w-2.5 border-t-2 inline-block ${
-                  isLight ? "border-[#0891b2]" : "border-[#06b6d4]"
-                }`}
-              />
+              <span className="w-2.5 border-t-2 border-accent inline-block" />
               <span>Internet</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span
-                className={`w-2.5 border-t-2 inline-block ${
-                  isLight ? "border-[#475569]" : "border-[#94a3b8]"
-                }`}
-              />
+              <span className="w-2.5 border-t-2 border-muted inline-block" />
               <span>CPU</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span
-                className={`w-2.5 border-t-2 inline-block ${
-                  isLight ? "border-[#e11d48]" : "border-[#f43f5e]"
-                }`}
-              />
+              <span className="w-2.5 border-t-2 border-danger inline-block" />
               <span>{lang === "id" ? "Titik Masalah" : "Alert Spike"}</span>
             </span>
           </div>
 
-          <span className="hidden lg:inline text-[11.5px] text-muted-safe truncate">
-            {mode === "rewind"
-              ? lang === "id"
-                ? "Sedang melihat rekaman masa lalu"
-                : "Inspecting historical snapshot"
-              : lang === "id"
-                ? "Geser grafik ke kiri jika laptop sempat ngelag tadi"
-                : "Drag left on the timeline to inspect an earlier lag spike"}
-          </span>
-
-          {activeTick && mode === "rewind" && (
-            <span className="hidden 2xl:inline text-[11.5px] metric-mono text-body whitespace-nowrap">
-              (CPU {activeTick.systemCpuPercent.toFixed(1)}% ·{" "}
-              {formatBytesPerSec(activeTick.totalNetBytesPerSec)})
+          {activeTick && (
+            <span className="hidden 2xl:inline text-[11.5px] metric-mono text-muted-safe whitespace-nowrap">
+              CPU {activeTick.systemCpuPercent.toFixed(1)}% &nbsp; Net{" "}
+              {formatBytesPerSec(activeTick.totalNetBytesPerSec)}
             </span>
           )}
         </div>
@@ -370,7 +372,7 @@ export function FlightRecorderDock({
                   ? "Lihat rekaman kondisi laptop 15 detik sebelumnya"
                   : "Step backward 15 seconds into recorded history"
               }
-              className="h-7 px-2.5 rounded-xl btn-secondary text-[11.5px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+              className="h-7 px-2.5 rounded-lg btn-secondary text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <ClockCounterClockwise
                 size={13}
@@ -390,9 +392,9 @@ export function FlightRecorderDock({
                   ? "Lompat langsung ke detik saat peringatan merah tercatat"
                   : "Jump straight to the latest recorded alert spike"
               }
-              className="h-7 px-2.5 rounded-xl badge-danger text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+              className="h-7 px-2.5 rounded-lg pill-solid-crimson text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90 whitespace-nowrap transition-opacity"
             >
-              <WarningOctagon size={13} weight="regular" />
+              <WarningOctagon size={13} weight="bold" />
               <span>
                 {lang === "id" ? "Lompat ke Masalah" : "Jump to Issue"}
               </span>
@@ -407,7 +409,7 @@ export function FlightRecorderDock({
                 ? "Simpan rekaman data pada detik ini ke dalam file laporan JSON"
                 : "Save this exact recorded second to a local JSON report"
             }
-            className="h-7 px-2.5 rounded-xl btn-secondary text-[11.5px] font-medium text-ink inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+            className="h-7 px-2.5 rounded-lg btn-secondary text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Export size={13} weight="regular" />
             <span>{lang === "id" ? "Simpan Bukti" : "Save Report"}</span>
@@ -415,9 +417,9 @@ export function FlightRecorderDock({
         </div>
       </div>
 
-      {/* Rounded Interactive Scrubber Track */}
+      {/* Brandkit Panel 9 Machined Ruler Scrubber Track */}
       <div className="flex items-center gap-2.5">
-        <span className="hidden sm:inline text-[11px] metric-mono text-muted-safe shrink-0 whitespace-nowrap">
+        <span className="text-[11px] metric-mono text-muted-safe whitespace-nowrap shrink-0">
           {timeline.length > 0
             ? lang === "id"
               ? `-${formatDurationCompact(timeline.length)} lalu`
@@ -425,7 +427,7 @@ export function FlightRecorderDock({
             : "00:00"}
         </span>
 
-        <div className="relative h-7 flex-1 rounded-xl border border-hairline overflow-hidden">
+        <div className="relative flex-1 h-10 rounded-lg border border-strong-safe bg-scrubber-bed overflow-hidden">
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
@@ -435,21 +437,39 @@ export function FlightRecorderDock({
             className="w-full h-full block cursor-ew-resize"
             aria-label={
               lang === "id"
-                ? "Grafik garis waktu 15 menit yang bisa digeser ke kiri untuk memutar ulang riwayat"
-                : "15-minute timeline graph: drag left to rewind history"
+                ? "Penggaris garis waktu 15 menit yang bisa digeser ke kiri untuk memutar ulang riwayat"
+                : "15-minute timeline ruler: drag left to rewind history"
             }
           />
 
           <div
             ref={hoverBadgeRef}
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute top-0.5 left-0 px-2.5 py-0.5 rounded-xl surface-panel text-[11px] metric-mono font-medium text-ink whitespace-nowrap transition-opacity duration-75"
+            className="pointer-events-none absolute top-1 left-0 px-2 py-0.5 rounded-md surface-modal text-[10.5px] metric-mono text-ink whitespace-nowrap transition-opacity"
           />
         </div>
 
-        <span className="hidden sm:inline text-[11px] metric-mono text-accent-safe font-semibold shrink-0 whitespace-nowrap">
-          {lang === "id" ? "SEKARANG" : "LIVE"}
-        </span>
+        {/* Panel 9 Recessed Monospace Readout Capsule (Click when rewound to snap back to live) */}
+        <button
+          type="button"
+          onClick={onReturnToLive}
+          title={
+            mode === "rewind"
+              ? lang === "id"
+                ? "Klik untuk melompat ke pemantauan langsung (LIVE 1Hz)"
+                : "Click to snap back to live 1Hz telemetry"
+              : lang === "id"
+                ? "Rekaman berjalan langsung setiap 1 detik"
+                : "Recording live at 1Hz"
+          }
+          className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold metric-mono inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            mode === "rewind"
+              ? "badge-warn hover:brightness-110"
+              : "surface-subtle text-accent-safe"
+          }`}
+        >
+          {readoutPillText}
+        </button>
       </div>
     </footer>
   );
